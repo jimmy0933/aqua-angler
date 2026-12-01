@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">釣手水族箱</string>
+    <string name="title_activity_main">釣手水族箱</string>
+    <string name="package_name">com.jimmy0933.aquaangler</string>
+    <string name="custom_url_scheme">com.jimmy0933.aquaangler</string>
+</resources>
