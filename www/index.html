@@ -42,7 +42,7 @@ button:disabled{opacity:.45}
 </head>
 <body>
 <div id="app">
-  <div id="hud"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">🐟 <b id="count">0</b>/<span id="cap">0</span></span><span class="sp"></span><span id="hint"></span></div>
+  <div id="hud"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">🐟 <b id="count">0</b>/<span id="cap">0</span></span><span class="sp"></span><span id="hint"></span><button id="bMute" class="pill" style="padding:4px 10px;box-shadow:none">🔊</button></div>
   <canvas id="tank"></canvas>
   <div id="fpanel">
     <button class="bait" data-b="normal">普通餌 ∞</button>
@@ -109,8 +109,9 @@ const ZONE=[.34,.27,.2,.14,.09];
 // ================= 存檔 =================
 const KEY='aquaangler.v1';
 let S;
-function fresh(){return {coins:0,cap:8,fishes:['goldfish'],found:{goldfish:1},bait:{good:0,top:0},sel:'normal'}}
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}}
+function fresh(){return {coins:0,cap:8,fishes:[{id:'goldfish',g:.5}],found:{goldfish:1},bait:{good:0,top:0},sel:'normal',decor:[],mute:false}}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+  S.fishes=S.fishes.map(f=>typeof f==='string'?{id:f,g:1}:f);S.decor=S.decor||[];S.mute=!!S.mute}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 load();
 
@@ -252,6 +253,45 @@ function rock(c,x,y,rx,ry,seed,tint){const R=rng(seed);
   for(let i=0;i<26;i++){c.fillStyle=`rgba(${R()<.5?'0,0,0':'255,255,255'},${.05+R()*.08})`;c.beginPath();c.ellipse(x+(R()*2-1)*rx,y+(R()*2-1)*ry,2+R()*rx*.12,1.5+R()*ry*.1,R()*3,0,7);c.fill()}
   c.fillStyle='rgba(60,140,60,.35)';for(let i=0;i<8;i++){c.beginPath();c.ellipse(x+(R()*2-1)*rx*.8,y-ry*(.3+R()*.6),rx*.1+R()*8,3+R()*4,0,0,7);c.fill()}
   c.restore()}
+
+const DECOR=[
+ {id:'castle',name:'🏰 水底城堡',d:'小魚的豪宅',p:150},
+ {id:'wreck',name:'⚓ 沉船殘骸',d:'海盜遺留的老船',p:300},
+ {id:'chest',name:'💰 寶箱',d:'會冒泡的寶藏',p:200},
+ {id:'statue',name:'🏛 神殿遺跡',d:'古老的石柱',p:250},
+ {id:'plant',name:'🌿 大水草叢',d:'茂密的水草',p:80},
+];
+const DECOR_DRAW={
+ castle(c,y,k){const x=W*.42;
+  const tower=(x0,w,h,roof)=>{const g=c.createLinearGradient(x0,0,x0+w,0);g.addColorStop(0,'#eedcb0');g.addColorStop(1,'#a58c5e');c.fillStyle=g;c.fillRect(x0,y-h,w,h);
+   c.fillStyle='#d9c698';for(let i=0;i<4;i++)c.fillRect(x0+i*w/4+1,y-h-6*k,w/4-3,6*k);
+   c.strokeStyle='rgba(90,70,40,.3)';c.lineWidth=1;for(let r=1;r<h/(8*k);r++){c.beginPath();c.moveTo(x0,y-r*8*k);c.lineTo(x0+w,y-r*8*k);c.stroke()}
+   if(roof){c.fillStyle='#b5483a';c.beginPath();c.moveTo(x0-3*k,y-h-6*k);c.lineTo(x0+w/2,y-h-26*k);c.lineTo(x0+w+3*k,y-h-6*k);c.closePath();c.fill()}
+   c.fillStyle='#2a2216';c.fillRect(x0+w/2-2*k,y-h+12*k,4*k,9*k)};
+  tower(x-52*k,26*k,78*k,1);tower(x+26*k,26*k,68*k,1);tower(x-26*k,52*k,50*k,0);
+  c.fillStyle='#1d160d';c.beginPath();c.moveTo(x-9*k,y);c.lineTo(x-9*k,y-18*k);c.arc(x,y-18*k,9*k,Math.PI,0);c.lineTo(x+9*k,y);c.fill();
+  c.fillStyle='rgba(60,140,60,.4)';c.beginPath();c.ellipse(x-30*k,y-10*k,14*k,6*k,0,0,7);c.fill()},
+ wreck(c,y,k){const x=W*.74;c.save();c.translate(x,y-8*k);c.rotate(-.22);
+  const g=c.createLinearGradient(0,-40*k,0,20*k);g.addColorStop(0,'#8a5a30');g.addColorStop(1,'#3e2610');c.fillStyle=g;
+  c.beginPath();c.moveTo(-70*k,-26*k);c.quadraticCurveTo(-50*k,24*k,10*k,22*k);c.quadraticCurveTo(62*k,16*k,78*k,-34*k);c.lineTo(50*k,-30*k);c.lineTo(40*k,-24*k);c.lineTo(10*k,-30*k);c.lineTo(-20*k,-22*k);c.lineTo(-40*k,-30*k);c.closePath();c.fill();
+  c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=1.2;for(let i=0;i<5;i++){c.beginPath();c.moveTo(-66*k+i*3*k,-22*k+i*9*k);c.quadraticCurveTo(0,-14*k+i*9*k,74*k-i*5*k,-30*k+i*9*k);c.stroke()}
+  c.fillStyle='#5a3a1c';c.fillRect(-4*k,-92*k,7*k,64*k);c.fillRect(-24*k,-70*k,48*k,4*k);
+  c.fillStyle='rgba(230,225,200,.55)';c.beginPath();c.moveTo(-22*k,-68*k);c.lineTo(22*k,-68*k);c.lineTo(18*k,-38*k);c.lineTo(8*k,-44*k);c.lineTo(0,-36*k);c.lineTo(-14*k,-42*k);c.closePath();c.fill();
+  c.fillStyle='#1b1208';for(const px of [-40,-14,12,36]){c.beginPath();c.arc(px*k,-8*k,4*k,0,7);c.fill()}
+  c.fillStyle='rgba(60,150,70,.45)';c.beginPath();c.ellipse(-30*k,-16*k,24*k,8*k,.2,0,7);c.fill();c.beginPath();c.ellipse(40*k,-20*k,16*k,6*k,0,0,7);c.fill();c.restore()},
+ chest(c,y,k){const x=W*.6;
+  c.fillStyle='#ffd34a';for(let i=0;i<14;i++){c.beginPath();c.ellipse(x-22*k+Math.random()*44*k,y-2*k-Math.random()*6*k,3*k,1.8*k,0,0,7);c.fill()}
+  let g=c.createLinearGradient(0,y-22*k,0,y);g.addColorStop(0,'#9b6a38');g.addColorStop(1,'#5a3716');c.fillStyle=g;c.fillRect(x-22*k,y-20*k,44*k,20*k);
+  c.save();c.translate(x-22*k,y-20*k);c.rotate(-.5);c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.lineTo(44*k,0);c.lineTo(44*k,-8*k);c.quadraticCurveTo(22*k,-26*k,0,-8*k);c.closePath();c.fill();c.restore();
+  c.fillStyle='#e8b830';c.fillRect(x-22*k,y-11*k,44*k,4*k);c.fillRect(x-3*k,y-17*k,6*k,10*k);
+  const gl=c.createRadialGradient(x,y-22*k,2,x,y-22*k,28*k);gl.addColorStop(0,'rgba(255,230,120,.7)');gl.addColorStop(1,'rgba(255,230,120,0)');c.fillStyle=gl;c.fillRect(x-30*k,y-52*k,60*k,60*k)},
+ statue(c,y,k){const x=W*.24;
+  const col=(x0,h,broken)=>{const g=c.createLinearGradient(x0-8*k,0,x0+8*k,0);g.addColorStop(0,'#efe9da');g.addColorStop(1,'#a79f8a');c.fillStyle=g;c.fillRect(x0-9*k,y-h,18*k,h);c.fillRect(x0-13*k,y-6*k,26*k,6*k);
+   if(!broken){c.fillRect(x0-13*k,y-h-6*k,26*k,6*k)}else{c.beginPath();c.moveTo(x0-9*k,y-h);c.lineTo(x0-2*k,y-h-7*k);c.lineTo(x0+4*k,y-h-1*k);c.lineTo(x0+9*k,y-h-5*k);c.lineTo(x0+9*k,y-h);c.fill()}
+   c.strokeStyle='rgba(0,0,0,.15)';for(let i=-1;i<=1;i++){c.beginPath();c.moveTo(x0+i*4*k,y-6*k);c.lineTo(x0+i*4*k,y-h);c.stroke()}
+   c.fillStyle='rgba(60,150,70,.5)';c.beginPath();c.ellipse(x0,y-h*.4,10*k,h*.12,0,0,7);c.fill()};
+  col(x-26*k,92*k,0);col(x+26*k,60*k,1)}
+};
 function buildBG(){
   bgC.width=W*DPR;bgC.height=H*DPR;fgC.width=W*DPR;fgC.height=H*DPR;
   const c=bgC.getContext('2d');c.setTransform(DPR,0,0,DPR,0,0);const R=rng(777);const sy=H-SAND;
@@ -279,6 +319,7 @@ function buildBG(){
   });
   // 岩石
   rock(c,W*.04,sy+14,60,38,11,'#6b6a62');rock(c,W*.17,sy+22,42,22,12,'#7c7468');rock(c,W*.97,sy+16,64,42,13,'#625f58');rock(c,W*.58,sy+24,34,16,14,'#7a7266');rock(c,W*.4,sy+28,28,12,15,'#857a68');
+  for(const id of S.decor){const fn=DECOR_DRAW[id];if(fn)fn(c,sy+14,Math.max(.9,Math.min(1.7,Math.min(W,H)/430)))}
   // 卵石與貝殼
   for(let i=0;i<36;i++){const x=R()*W,y=sy+10+R()*(SAND-14),r=1.5+R()*3.2;c.fillStyle=`hsl(${30+R()*30},${10+R()*20}%,${55+R()*25}%)`;c.beginPath();c.ellipse(x,y,r*1.3,r,0,0,7);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(x-r*.3,y-r*.3,r*.5,r*.3,0,0,7);c.fill()}
   for(let i=0;i<4;i++){const x=R()*W,y=sy+SAND*.55+R()*SAND*.3;c.fillStyle='#f4e3d0';c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-8,y-9,x,y-12);c.quadraticCurveTo(x+8,y-9,x,y);c.fill();c.strokeStyle='rgba(150,90,60,.5)';c.lineWidth=.7;for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(x,y);c.lineTo(x+k*2.5,y-11);c.stroke()}}
@@ -295,6 +336,7 @@ function initDeco(){
   const R=rng(4242);kelps=[];
   for(let i=0;i<9;i++)kelps.push({x:(i+.5)/9*W+(R()-.5)*40,h:60+R()*110,w:4+R()*3,ph:R()*9,sw:10+R()*10,c0:'#14501f',c1:`hsl(${105+R()*30},55%,${34+R()*10}%)`,front:false});
   kelps.push({x:W*.02,h:H*.55,w:9,ph:1,sw:22,c0:'#0e3a18',c1:'#3f9a3a',front:true},{x:W*.985,h:H*.42,w:8,ph:4,sw:20,c0:'#0e3a18',c1:'#4aa045',front:true},{x:W*.23,h:70,w:6,ph:2,sw:14,c0:'#0e3a18',c1:'#48a24a',front:true});
+  if(S.decor.includes('plant'))for(let i=0;i<6;i++)kelps.push({x:W*(.33+i*.028),h:80+R()*70,w:6,ph:R()*9,sw:12,c0:'#0f4a1c',c1:`hsl(${95+R()*40},60%,${38+R()*10}%)`,front:i%3===0});
   snow=[];for(let i=0;i<50;i++)snow.push({x:R()*W,y:R()*H,r:.6+R()*1.4,v:3+R()*8,ph:R()*9});
   bubbles=[];
 }
@@ -307,22 +349,75 @@ function drawKelp(k){
   cx.strokeStyle='rgba(255,255,255,.12)';cx.lineWidth=1;cx.beginPath();for(let i=0;i<=n;i++){const m=[(Lp[i][0]+Rp[i][0])/2,Lp[i][1]];i?cx.lineTo(m[0],m[1]):cx.moveTo(m[0],m[1])}cx.stroke();
 }
 
+
+// ================= 音效與音樂 =================
+const AU={ctx:null};
+function auGain(){return S.mute?0:.8}
+function auInit(){
+  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume();return}
+  try{const C=new(window.AudioContext||window.webkitAudioContext)();AU.ctx=C;
+    AU.master=C.createGain();AU.master.gain.value=auGain();AU.master.connect(C.destination);
+    AU.fx=C.createDelay(1);AU.fx.delayTime.value=.34;const fb=C.createGain();fb.gain.value=.45;const lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;
+    AU.fx.connect(lp);lp.connect(fb);fb.connect(AU.fx);lp.connect(AU.master);
+    // 水聲：低通雜訊
+    const buf=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=buf.getChannelData(0);let b0=0;for(let i=0;i<d.length;i++){b0=b0*.98+(Math.random()*2-1)*.1;d[i]=b0}
+    const ns=C.createBufferSource();ns.buffer=buf;ns.loop=true;const nf=C.createBiquadFilter();nf.type='lowpass';nf.frequency.value=380;const ng=C.createGain();ng.gain.value=.9;
+    const lfo=C.createOscillator();lfo.frequency.value=.12;const lg=C.createGain();lg.gain.value=160;lfo.connect(lg);lg.connect(nf.frequency);lfo.start();
+    ns.connect(nf);nf.connect(ng);ng.connect(AU.master);ns.start();
+    AU.next=C.currentTime+.3;AU.bar=0;setInterval(auSched,300);
+  }catch(e){}
+}
+function tone(f,t0,dur,type,vol,send,atk){const C=AU.ctx;const o=C.createOscillator(),g=C.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+(atk||.02));g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(AU.master);if(send)g.connect(AU.fx);o.start(t0);o.stop(t0+dur+.05)}
+const PENTA=[0,2,4,7,9],CH=[[0,4,7],[-3,0,4],[-7,-3,0],[-5,-1,2]];
+const mf=(n)=>261.63*Math.pow(2,n/12);
+function auSched(){
+  const C=AU.ctx;if(!C||S.mute)return;
+  while(AU.next<C.currentTime+1.2){
+    const t=AU.next,ch=CH[AU.bar%4];
+    for(const n of ch)tone(mf(n-12),t,5.2,'sine',.045,true,1.2);
+    for(let i=0;i<8;i++){if(Math.random()<.62){const n=PENTA[Math.floor(Math.random()*5)]+(Math.random()<.4?12:0)+ch[0];tone(mf(n),t+i*.6,1.6,'triangle',.05,true)}}
+    AU.next+=4.8;AU.bar++;
+  }
+}
+function noiseBurst(dur,vol,f0,f1){const C=AU.ctx;const buf=C.createBuffer(1,C.sampleRate*dur,C.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const s=C.createBufferSource();s.buffer=buf;const f=C.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(f0,C.currentTime);f.frequency.exponentialRampToValueAtTime(f1,C.currentTime+dur);const g=C.createGain();g.gain.value=vol;s.connect(f);f.connect(g);g.connect(AU.master);s.start()}
+function can(){return AU.ctx&&!S.mute}
+const sfx={
+  bubble(v){if(!can())return;const C=AU.ctx,o=C.createOscillator(),g=C.createGain(),t=C.currentTime,f=380+Math.random()*400;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*2,t+.07);g.gain.setValueAtTime(.06*(v||1),t);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+.1)},
+  splash(){if(can())noiseBurst(.5,.25,2400,200)},
+  drop(){if(can())noiseBurst(.18,.1,1800,400)},
+  coin(){if(!can())return;const t=AU.ctx.currentTime;tone(1320,t,.18,'square',.04);tone(1760,t+.07,.28,'square',.04)},
+  bite(){if(!can())return;const t=AU.ctx.currentTime;for(let i=0;i<3;i++)tone(880+i*220,t+i*.09,.14,'square',.07)},
+  fail(){if(!can())return;const t=AU.ctx.currentTime;tone(300,t,.3,'sawtooth',.06);tone(200,t+.18,.4,'sawtooth',.06)},
+  chime(){if(!can())return;const t=AU.ctx.currentTime;[0,4,7,12].forEach((n,i)=>tone(mf(n+12),t+i*.09,1,'sine',.07,true))},
+  catch(r){if(!can())return;const t=AU.ctx.currentTime,seq=[[0,4,7],[0,4,7,12],[0,4,7,12,16],[0,4,7,12,16,19],[0,4,7,12,16,19,24,28]][r];seq.forEach((n,i)=>tone(mf(n+12),t+i*.1,.5+r*.15,'triangle',.09,true))},
+  click(){if(can())tone(700,AU.ctx.currentTime,.06,'sine',.05)}
+};
+document.addEventListener('pointerdown',auInit,{passive:true});
+document.addEventListener('keydown',auInit);
+document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{auInit();sfx.click()}));
+const bm=document.getElementById('bMute');
+function updMute(){bm.textContent=S.mute?'🔇':'🔊';if(AU.master)AU.master.gain.value=auGain()}
+bm.onclick=()=>{S.mute=!S.mute;save();updMute()};
+
 // ================= 魚缸行為 =================
-function mkEnt(id){const sp=BYID[id];const e={sp,x:Math.random()*W,y:SURF+60+Math.random()*(H-SURF-SAND-120),vx:0,vy:0,flip:Math.random()<.5?-1:1,dirT:1,ang:0,tx:0,ty:0,tm:0,full:0,ph:Math.random()*9,sc:.92+Math.random()*.22,sw:1,spdv:.85+Math.random()*.3,lbl:0};e.dirT=e.flip;return e}
+function esc(e){return SCALE*e.sc*(.55+.45*e.f.g)}
+function mkEnt(f){const sp=BYID[f.id];const e={f,sp,fedAt:-999,x:Math.random()*W,y:SURF+60+Math.random()*(H-SURF-SAND-120),vx:0,vy:0,flip:Math.random()<.5?-1:1,dirT:1,ang:0,tx:0,ty:0,tm:0,full:0,ph:Math.random()*9,sc:.92+Math.random()*.22,sw:1,spdv:.85+Math.random()*.3,lbl:0};e.dirT=e.flip;return e}
 function rebuild(){ents=S.fishes.map(mkEnt)}
 function pickTarget(e){const lo=e.sp.kind==='turtle'?H*.38:SURF+40;const hi=H-SAND-20;e.tx=40+Math.random()*(W-80);e.ty=lo+Math.random()*Math.max(10,hi-lo);e.tm=2.5+Math.random()*4.5}
 function updateEnts(dt){
   for(const e of ents){
     e.tm-=dt;e.full-=dt;e.lbl-=dt;
-    const sc=SCALE*e.sc,lenPx=e.sp.len*sc;
+    const sc=esc(e),lenPx=e.sp.len*sc;
     let target=null;
     if(e.full<=0&&foods.length){let bd=1e9;for(const f of foods){const d=Math.hypot(f.x-e.x,f.y-e.y);if(d<bd){bd=d;target=f}}}
     let tx=e.tx,ty=e.ty,sp=e.sp.spd*SCALE*.8*e.spdv;
     if(target){tx=target.x;ty=target.y;sp*=2.2;
-      if(Math.hypot(tx-e.x,ty-e.y)<lenPx*.9+6){foods.splice(foods.indexOf(target),1);e.full=25+Math.random()*15;const g=e.sp.r+1;S.coins+=g;floats.push({x:e.x,y:e.y-10,t:1.3,s:'+'+g+' 🪙'});updHud();save();}
+      if(Math.hypot(tx-e.x,ty-e.y)<lenPx*.9+6){foods.splice(foods.indexOf(target),1);e.full=25+Math.random()*15;e.fedAt=T;const g=e.sp.r+1;S.coins+=g;floats.push({x:e.x,y:e.y-10,t:1.3,s:'+'+g+' 🪙'});sfx.coin();if(e.f.g<1){e.f.g=Math.min(1,e.f.g+.1);if(e.f.g>=1){floats.push({x:e.x,y:e.y-34,t:2,s:'🎉 長大了！'});sfx.chime()}}updHud();save();}
     }else if(e.tm<=0||Math.hypot(tx-e.x,ty-e.y)<14)pickTarget(e);
     let dx=tx-e.x,dy=ty-e.y;const d=Math.hypot(dx,dy)||1;let dvx=dx/d*sp,dvy=dy/d*sp*.7;
-    for(const o of ents){if(o===e)continue;const ox=e.x-o.x,oy=e.y-o.y,od=Math.hypot(ox,oy),md=(lenPx+o.sp.len*SCALE*o.sc)*.8;if(od<md&&od>.01){dvx+=ox/od*sp*.6*(1-od/md);dvy+=oy/od*sp*.6*(1-od/md)}}
+    for(const o of ents){if(o===e)continue;const ox=e.x-o.x,oy=e.y-o.y,od=Math.hypot(ox,oy),md=(lenPx+o.sp.len*esc(o))*.8;if(od<md&&od>.01){dvx+=ox/od*sp*.6*(1-od/md);dvy+=oy/od*sp*.6*(1-od/md)}}
     const k=Math.min(1,dt*1.8);e.vx+=(dvx-e.vx)*k;e.vy+=(dvy-e.vy)*k;
     e.x+=e.vx*dt;e.y+=e.vy*dt;
     const m=lenPx*.9;if(e.x<m){e.x=m;e.vx=Math.abs(e.vx)}if(e.x>W-m){e.x=W-m;e.vx=-Math.abs(e.vx)}
@@ -338,11 +433,21 @@ function updateEnts(dt){
   foods=foods.filter(f=>f.age<30);
   for(const b of bubbles){b.y-=b.v*dt;b.x+=Math.sin(T*3+b.ph)*10*dt;if(b.y<SURF)b.dead=1}
   bubbles=bubbles.filter(b=>!b.dead);
-  airT-=dt;if(airT<=0){airT=.18+Math.random()*.3;bubbles.push({x:airX+(Math.random()-.5)*4,y:H-SAND+SAND*.45,r:1.4+Math.random()*2.8,v:40+Math.random()*40,ph:Math.random()*9})}
+  airT-=dt;if(airT<=0){airT=.18+Math.random()*.3;if(Math.random()<.25)sfx.bubble(.25);bubbles.push({x:airX+(Math.random()-.5)*4,y:H-SAND+SAND*.45,r:1.4+Math.random()*2.8,v:40+Math.random()*40,ph:Math.random()*9})}
   for(const s of snow){s.y-=s.v*dt*.4;s.x+=Math.sin(T*.4+s.ph)*6*dt;if(s.y<0){s.y=H;s.x=Math.random()*W}}
   for(const f of floats){f.t-=dt;f.y-=22*dt}floats=floats.filter(f=>f.t>0);
+  breedT-=dt;if(breedT<=0){breedT=45+Math.random()*30;tryBreed()}
+  if(S.decor.includes('chest')){chestT-=dt;if(chestT<=0){chestT=2.5+Math.random()*3;const n=3+Math.floor(Math.random()*3);for(let i=0;i<n;i++)bubbles.push({x:W*.6+(Math.random()-.5)*10,y:H-SAND+SAND*.2,r:1.2+Math.random()*2,v:35+Math.random()*35,ph:Math.random()*9});sfx.bubble(.5)}}
 }
-let airT=0;
+let airT=0,breedT=40,chestT=2;
+function tryBreed(){
+  const by={};for(const e of ents)if(e.f.g>=1&&T-e.fedAt<120)(by[e.sp.id]=by[e.sp.id]||[]).push(e);
+  const ids=Object.keys(by).filter(k=>by[k].length>=2);if(!ids.length||S.fishes.length>=S.cap)return;
+  const id=ids[Math.floor(Math.random()*ids.length)],sp=BYID[id];
+  if(Math.random()>[.7,.55,.4,.25,.12][sp.r])return;
+  const par=by[id][0],nf={id,g:.25};S.fishes.push(nf);const ne=mkEnt(nf);ne.x=par.x;ne.y=par.y;ents.push(ne);
+  floats.push({x:par.x,y:par.y-24,t:2.5,s:'💕 '+sp.name+'寶寶誕生！'});toast('💕 '+sp.name+' 生了小寶寶！');sfx.chime();updHud();save();
+}
 
 // ================= 釣魚 =================
 const F={st:'idle',lx:0,hy:0,tm:0,sp:null,p:0,dirp:1,zc:0,zw:0,t:0,wild:null};
@@ -359,12 +464,12 @@ function actClick(){
   if(F.st==='idle'){
     let b=S.sel;if(b!=='normal'){if(S.bait[b]<=0){S.sel='normal';b='normal'}else S.bait[b]--}
     F.bait=b;save();updBait();
-    F.st='cast';F.lx=W*.15+Math.random()*W*.7;F.hy=SURF;F.tm=0;
+    sfx.splash();F.st='cast';F.lx=W*.15+Math.random()*W*.7;F.hy=SURF;F.tm=0;
   }else if(F.st==='cast'||F.st==='wait'){
     F.st='idle';toast('太早拉竿了…魚被嚇跑了');
   }else if(F.st==='bite'){
     const ok=Math.abs(F.p-F.zc)<=F.zw/2;
-    if(ok)finishCatch();else{toast('魚掙脫了！'+F.sp.name+'逃走了…');F.st='idle'}
+    if(ok)finishCatch();else{toast('魚掙脫了！'+F.sp.name+'逃走了…');F.st='idle';sfx.fail()}
   }
   updAct();
 }
@@ -373,16 +478,16 @@ function finishCatch(){
   S.found[sp.id]=(S.found[sp.id]||0)+1;
   let msg;
   if(S.fishes.length>=S.cap){const v=VALUE[sp.r];S.coins+=v;msg=`水族箱已滿，自動賣出 +${v}🪙（可到商店擴建）`}
-  else{S.fishes.push(sp.id);ents.push(mkEnt(sp.id));msg='已放進水族箱！'}
+  else{const nf={id:sp.id,g:.5};S.fishes.push(nf);ents.push(mkEnt(nf));msg='已放進水族箱！幼魚吃飽就會長大'}
   if(S.found[sp.id]===1)msg='🆕 新發現！'+msg;
-  save();updHud();showCatch(sp,msg);
+  save();updHud();sfx.catch(sp.r);showCatch(sp,msg);
 }
 function updateFishing(dt){
   if(F.st==='cast'){F.hy+=170*dt;const dep=Math.min(H-SAND-30,H*.5);if(F.hy>=dep){F.hy=dep;F.st='wait';F.tm=1.5+Math.random()*3.5;
       const b=BAITS[F.bait||'normal'];F.sp=rollSpecies(b.mult);F.wild={x:F.lx+(Math.random()<.5?-1:1)*(W*.5),y:F.hy+30,ph:0};updAct()}}
   else if(F.st==='wait'){
     F.tm-=dt;const w=F.wild;w.ph+=dt;w.x+=(F.lx+(F.lx>w.x?-1:1)*0-w.x)*dt*(F.tm<1?2.2:.5);w.y+=(F.hy+10-w.y)*dt;
-    if(F.tm<=0){F.st='bite';F.t=0;F.p=Math.random();F.dirp=1;F.zw=ZONE[F.sp.r];F.zc=F.zw/2+Math.random()*(1-F.zw);F.spd=.7+F.sp.r*.22;updAct()}
+    if(F.tm<=0){F.st='bite';sfx.bite();F.t=0;F.p=Math.random();F.dirp=1;F.zw=ZONE[F.sp.r];F.zc=F.zw/2+Math.random()*(1-F.zw);F.spd=.7+F.sp.r*.22;updAct()}
   }else if(F.st==='bite'){
     F.t+=dt;F.p+=F.dirp*F.spd*dt;if(F.p>1){F.p=1;F.dirp=-1}if(F.p<0){F.p=0;F.dirp=1}
     F.wild.ph+=dt*3;F.wild.x=F.lx+Math.sin(F.t*26)*5;
@@ -415,9 +520,9 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&fishing){e.preventDefault();
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   if(fishing){if(F.st==='bite')actClick();return}
-  for(const en of ents){if(Math.hypot(en.x-x,en.y-y)<en.sp.len*SCALE*en.sc*1.1){en.lbl=2.2;return}}
+  for(const en of ents){if(Math.hypot(en.x-x,en.y-y)<en.sp.len*esc(en)*1.1){en.lbl=2.2;return}}
   if(foods.length>=14)return;
-  for(let i=0;i<3;i++)foods.push({x:x+Math.random()*26-13,y:Math.max(SURF,y)+Math.random()*8});
+  sfx.drop();for(let i=0;i<3;i++)foods.push({x:x+Math.random()*26-13,y:Math.max(SURF,y)+Math.random()*8});
 });
 
 // ================= 渲染 =================
@@ -435,8 +540,8 @@ function render(){
   cx.restore();
   for(const k of kelps)if(!k.front)drawKelp(k);
   // 魚影與魚
-  for(const e of ents){const sc=SCALE*e.sc,dy=(H-SAND+SAND*.5)-e.y;cx.fillStyle=`rgba(40,30,10,${Math.max(0,.2-dy/H*.2)})`;cx.beginPath();cx.ellipse(e.x,H-SAND+SAND*.5,e.sp.len*sc*.9,e.sp.len*sc*.14,0,0,7);cx.fill()}
-  for(const e of ents){const sc=SCALE*e.sc;drawSp(cx,e.sp,e.x,e.y,e.flip,e.ang,sc,e.ph,1,e.sw)}
+  for(const e of ents){const sc=esc(e),dy=(H-SAND+SAND*.5)-e.y;cx.fillStyle=`rgba(40,30,10,${Math.max(0,.2-dy/H*.2)})`;cx.beginPath();cx.ellipse(e.x,H-SAND+SAND*.5,e.sp.len*sc*.9,e.sp.len*sc*.14,0,0,7);cx.fill()}
+  for(const e of ents){const sc=esc(e);drawSp(cx,e.sp,e.x,e.y,e.flip,e.ang,sc,e.ph,1,e.sw)}
   // 飼料
   for(const f of foods){const g=cx.createRadialGradient(f.x-1,f.y-1,.5,f.x,f.y,4);g.addColorStop(0,'#ffd9a0');g.addColorStop(1,'#c47a2c');cx.fillStyle=g;cx.beginPath();cx.arc(f.x,f.y,3.4,0,7);cx.fill()}
   // 釣線
@@ -464,7 +569,7 @@ function render(){
    cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1.4;cx.beginPath();for(let x=0;x<=W;x+=8){const y=SURF+Math.sin(x*.045+T*1.8)*3+Math.sin(x*.11-T*2.4)*1.5;x?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke()}
   // 名牌與浮字
   cx.textAlign='center';
-  for(const e of ents)if(e.lbl>0){const t=`${e.sp.name}・${RN[e.sp.r]}`;cx.font='bold 13px sans-serif';const w=cx.measureText(t).width+16,yy=e.y-e.sp.len*SCALE*e.sc*(e.sp.h||.6)-26;cx.globalAlpha=Math.min(1,e.lbl*2);cx.fillStyle='rgba(0,20,40,.75)';rr(cx,e.x-w/2,yy,w,22,11);cx.fill();cx.fillStyle='#fff';cx.fillText(t,e.x,yy+16);cx.globalAlpha=1}
+  for(const e of ents)if(e.lbl>0){const t=`${e.sp.name}・${RN[e.sp.r]}・${e.f.g>=1?'成年':'幼體 '+Math.round(e.f.g*100)+'%'}`;cx.font='bold 13px sans-serif';const w=cx.measureText(t).width+16,yy=e.y-e.sp.len*esc(e)*(e.sp.h||.6)-26;cx.globalAlpha=Math.min(1,e.lbl*2);cx.fillStyle='rgba(0,20,40,.75)';rr(cx,e.x-w/2,yy,w,22,11);cx.fill();cx.fillStyle='#fff';cx.fillText(t,e.x,yy+16);cx.globalAlpha=1}
   cx.font='bold 17px sans-serif';for(const f of floats){cx.globalAlpha=Math.min(1,f.t);cx.strokeStyle='#0008';cx.lineWidth=3;cx.strokeText(f.s,f.x,f.y);cx.fillStyle='#ffe27a';cx.fillText(f.s,f.x,f.y)}cx.globalAlpha=1;
   cx.drawImage(fgC,0,0,W,H);
   // 拉竿條
@@ -482,7 +587,7 @@ function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;T+=dt;updateEnts(dt
 // ================= UI =================
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)}
 function updHud(){document.getElementById('coins').textContent=S.coins;document.getElementById('count').textContent=S.fishes.length;document.getElementById('cap').textContent=S.cap;
-  document.getElementById('hint').textContent=fishing?'':'點水面餵食賺金幣・點魚看名字'}
+  document.getElementById('hint').textContent=fishing?'':'餵食賺幣、讓幼魚長大'}
 function closeM(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show'))}
 function showCatch(sp,msg){
   document.getElementById('cTitle').innerHTML=`<span class="r${sp.r}">${RN[sp.r]}・${sp.name}</span>`;
@@ -518,14 +623,15 @@ function shopRender(){
     {n:'極品餌 ×5',d:'大幅提高稀有 / 傳說機率',p:250,f:()=>S.bait.top+=5},
     {n:'擴建水族箱 +4',d:`目前容量 ${S.cap}`,p:100+(S.cap-8)*25,f:()=>S.cap+=4},
   ];
+  DECOR.forEach(dc=>items.push({n:dc.name,d:dc.d,p:dc.p,own:S.decor.includes(dc.id),f:()=>{S.decor.push(dc.id);resize()}}));
   const l=document.getElementById('shopList');l.innerHTML=`<div>🪙 ${S.coins}</div>`;
   items.forEach(it=>{const d=document.createElement('div');d.className='shop';d.innerHTML=`<div><b>${it.n}</b><br><small>${it.d}</small></div>`;
-    const b=document.createElement('button');b.textContent='🪙 '+it.p;b.disabled=S.coins<it.p;b.onclick=()=>{S.coins-=it.p;it.f();save();updHud();updBait();shopRender()};d.appendChild(b);l.appendChild(d)});
+    const b=document.createElement('button');b.textContent=it.own?'已擁有':'🪙 '+it.p;b.disabled=!!it.own||S.coins<it.p;b.onclick=()=>{sfx.coin();S.coins-=it.p;it.f();save();updHud();updBait();shopRender()};d.appendChild(b);l.appendChild(d)});
 }
 document.getElementById('bShop').onclick=()=>{shopRender();document.getElementById('mShop').classList.add('show')};
 
 // ================= 啟動 =================
-resize();rebuild();updHud();updBait();updAct();
+updMute();resize();rebuild();updHud();updBait();updAct();
 if(S.fishes.length===1&&Object.keys(S.found).length===1)setTimeout(()=>toast('你只有一條金魚！點「釣魚」去釣新夥伴吧'),600);
 requestAnimationFrame(loop);
 window.__S=()=>S;
