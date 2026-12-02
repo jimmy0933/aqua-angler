@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;background:#041824;color:#e8f6ff;font-family:syst
 #hud .sp{flex:1}
 #hint{font-size:12px;color:#8fc9e0}
 #tank{flex:1;min-height:0;width:100%;display:block;touch-action:none}
-#bar{display:flex;gap:10px;padding:8px;background:linear-gradient(#08273a,#061d2c);justify-content:center}
+#bar{display:flex;gap:8px;padding:8px;background:linear-gradient(#08273a,#061d2c);justify-content:center}
 button{font:inherit;color:#fff;background:linear-gradient(#2c8fb8,#1b6a91);border:1px solid #ffffff30;box-shadow:0 2px 6px #0006,inset 0 1px 0 #ffffff40;border-radius:12px;padding:10px 18px;cursor:pointer}
 button:active{transform:scale(.96)}
 button.on{background:linear-gradient(#f0904a,#d2631a)}
@@ -52,6 +52,7 @@ button:disabled{opacity:.45}
   </div>
   <div id="bar">
     <button id="bFish">🎣 釣魚</button>
+    <button id="bFeed">🍤 餵魚</button>
     <button id="bDex">📖 圖鑑</button>
     <button id="bShop">🛒 商店</button>
   </div>
@@ -59,6 +60,7 @@ button:disabled{opacity:.45}
 <div id="toast"></div>
 <div class="modal" id="mDex"><div class="card"><h2>📖 圖鑑 <small id="dexProg"></small></h2><div class="grid" id="dexGrid"></div><p><button onclick="closeM()">關閉</button></p></div></div>
 <div class="modal" id="mShop"><div class="card"><h2>🛒 商店</h2><div id="shopList"></div><p><button onclick="closeM()">關閉</button></p></div></div>
+<div class="modal" id="mFeed"><div class="card" style="text-align:center"><h2>🍤 餵魚遊戲結束！</h2><div id="fStars" style="font-size:44px"></div><p id="fMsg" style="font-size:18px"></p><button onclick="closeM()">好！</button></div></div>
 <div class="modal" id="mCatch"><div class="card" style="text-align:center"><h2 id="cTitle"></h2><canvas id="cCv" width="300" height="190" style="width:300px;max-width:100%;height:auto;border-radius:12px"></canvas><p id="cMsg"></p><button onclick="closeM()">好！</button></div></div>
 
 <script>
@@ -433,7 +435,7 @@ function rebuild(){ents=S.fishes.map(mkEnt)}
 function pickTarget(e){const lo=e.sp.kind==='turtle'?H*.38:SURF+40;const hi=H-SAND-20;e.tx=40+Math.random()*(W-80);e.ty=lo+Math.random()*Math.max(10,hi-lo);e.tm=2.5+Math.random()*4.5}
 function updateEnts(dt){
   for(const e of ents){
-    e.tm-=dt;e.full-=dt;e.lbl-=dt;
+    e.tm-=dt;e.full-=dt;e.lbl-=dt;if(e.shake>0)e.shake-=dt;
     const sc=esc(e),lenPx=e.sp.len*sc;
     let target=null;
     if(e.full<=0&&foods.length){let bd=1e9;for(const f of foods){const d=Math.hypot(f.x-e.x,f.y-e.y);if(d<bd){bd=d;target=f}}}
@@ -535,14 +537,95 @@ document.querySelectorAll('.bait').forEach(b=>b.onclick=()=>{
 });
 act.onclick=actClick;
 document.getElementById('bFish').onclick=()=>{
+  if(FG.on)return;
   if(fishing&&F.st!=='idle')return;
   fishing=!fishing;fpanel.classList.toggle('show',fishing);document.getElementById('bFish').classList.toggle('on',fishing);
   if(fishing)say('按拋竿，等魚上鉤！');F.st='idle';updAct();updBait();updHud();requestAnimationFrame(resize);
 };
 addEventListener('keydown',e=>{if(e.code==='Space'&&fishing){e.preventDefault();actClick()}});
 
+
+// ================= 餵魚小遊戲 =================
+const FOODS=['🍤','🐛','🥬'];
+const FG={on:false,cd:0,lastN:0,t:0,score:0,combo:0,maxCombo:0,sel:0,drag:null};
+const bFeed=document.getElementById('bFeed');
+function trayPos(i){const sp=Math.min(96,W/4);return{x:W/2+(i-1)*sp,y:H-SAND*.5-8,r:Math.min(32,sp*.38)}}
+function setBar(dis){document.querySelectorAll('#bar button').forEach(b=>{if(b!==bFeed)b.disabled=dis})}
+function startFeed(){
+  if(fishing){toast('先收竿，再來玩餵魚遊戲喔');return}
+  if(document.querySelector('.modal.show'))return;
+  FG.on=true;FG.cd=3;FG.lastN=0;FG.t=30;FG.score=0;FG.combo=0;FG.maxCombo=0;FG.sel=0;FG.drag=null;
+  const pool=SP.filter(sp=>sp.r<=1&&sp.kind!=='turtle');
+  while(ents.length<4){const sp=pool[Math.floor(Math.random()*pool.length)];const e=mkEnt({id:sp.id,g:1});e.guest=true;ents.push(e)}
+  for(const e of ents){e.want=null;e.nextWant=T+Math.random()}
+  foods=[];setBar(true);bFeed.textContent='⏹ 結束';bFeed.classList.add('on');
+  say('小魚肚子餓了！看牠們想吃什麼，把食物拖給牠們！',1);
+}
+function endFeed(abort){
+  FG.on=false;ents=ents.filter(e=>!e.guest);for(const e of ents)e.want=null;
+  setBar(false);bFeed.textContent='🍤 餵魚';bFeed.classList.remove('on');FG.drag=null;
+  if(abort)return;
+  const sc=FG.score,stars=sc>=150?3:sc>=80?2:sc>=30?1:0,coins=Math.floor(sc/4);
+  S.coins+=coins;const nb=sc>(S.bestFeed||0);if(nb)S.bestFeed=sc;save();updHud();
+  document.getElementById('fStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  document.getElementById('fMsg').innerHTML=`得到 <b>${sc}</b> 分，最高連擊 ${FG.maxCombo}<br>獲得 🪙 ${coins}${nb&&sc>0?'<br>🏆 新紀錄！':''}`;
+  document.getElementById('mFeed').classList.add('show');sfx.catch(Math.min(4,stars+1));
+  say(`時間到！你得到${sc}分，${stars>=3?'太厲害了！':stars>=2?'好棒喔！':'繼續加油！'}`,1);
+}
+bFeed.onclick=()=>{if(FG.on)endFeed(true);else startFeed()};
+function feedFish(e,type){
+  if(FG.cd>0||e.want==null){return}
+  if(e.want===type){
+    FG.combo++;FG.maxCombo=Math.max(FG.maxCombo,FG.combo);const pts=10+(FG.combo>1?FG.combo*2:0);FG.score+=pts;
+    e.want=null;e.nextWant=T+.8+Math.random()*1.2;e.fedAt=T;e.full=20;
+    floats.push({x:e.x,y:e.y-20,t:1.3,s:'+'+pts+' ❤'});sfx.coin();
+    if(!e.guest&&e.f.g<1){e.f.g=Math.min(1,e.f.g+.04)}
+    if(FG.combo===5||FG.combo===10)say('太棒了！連擊'+FG.combo+'！',0,1);else if(Math.random()<.25)say(['好好吃！','謝謝你！','哇，好好吃！'][Math.floor(Math.random()*3)],0,1);
+  }else{
+    FG.combo=0;e.shake=.5;floats.push({x:e.x,y:e.y-20,t:1,s:'不是這個～'});sfx.fail();say('我不要這個喔',0,1);
+  }
+}
+function updateFeed(dt){
+  if(FG.cd>0){FG.cd-=dt;const n=Math.ceil(FG.cd);if(n!==FG.lastN&&n>0){FG.lastN=n;say(['','一','二','三'][n],1)}if(FG.cd<=0)say('開始！',1);return}
+  FG.t-=dt;if(FG.t<=0){endFeed(false);return}
+  let hungry=0;for(const e of ents)if(e.want!=null)hungry++;
+  for(const e of ents){
+    if(e.want!=null){e.wantT-=dt;if(e.wantT<=0){e.want=null;e.nextWant=T+1.2;FG.combo=0;floats.push({x:e.x,y:e.y-20,t:1,s:'😢'});hungry--}}
+    else if(T>e.nextWant&&hungry<3&&e.x>40&&e.x<W-40){e.want=Math.floor(Math.random()*3);e.wantT=8;hungry++}
+  }
+}
+function drawFeed(){
+  const c=cx;c.textAlign='center';
+  c.fillStyle='rgba(0,20,40,.6)';rr(c,12,SURF+10,W-24,16,8);c.fill();
+  const r=Math.max(0,FG.t/30),g=c.createLinearGradient(12,0,W-12,0);g.addColorStop(0,'#ff7a4a');g.addColorStop(1,'#4adf7a');c.fillStyle=g;rr(c,14,SURF+12,Math.max(8,(W-28)*r),12,6);c.fill();
+  c.font='bold 24px sans-serif';c.lineWidth=4;c.strokeStyle='rgba(0,30,50,.8)';c.fillStyle='#ffe27a';
+  c.strokeText('⭐ '+FG.score,W/2,SURF+56);c.fillText('⭐ '+FG.score,W/2,SURF+56);
+  if(FG.combo>1){c.font='bold 20px sans-serif';c.fillStyle='#ff9ad0';c.strokeText('連擊 ×'+FG.combo,W/2,SURF+82);c.fillText('連擊 ×'+FG.combo,W/2,SURF+82)}
+  for(const e of ents){if(e.want==null)continue;
+    const bx=e.x,by=Math.max(SURF+100,e.y-esc(e)*e.sp.len*(e.sp.h||.6)-42);
+    c.fillStyle='rgba(255,255,255,.95)';c.beginPath();c.arc(bx,by,26,0,7);c.fill();c.beginPath();c.moveTo(bx-7,by+22);c.lineTo(bx,by+36);c.lineTo(bx+7,by+22);c.fill();
+    c.strokeStyle=e.wantT>3?'#35d36d':'#ff5a4a';c.lineWidth=4;c.beginPath();c.arc(bx,by,26,-Math.PI/2,-Math.PI/2+6.283*Math.max(0,e.wantT/8));c.stroke();
+    c.font='30px sans-serif';c.textBaseline='middle';c.fillStyle='#000';c.fillText(FOODS[e.want],bx,by+2);c.textBaseline='alphabetic'}
+  for(let i=0;i<3;i++){const t=trayPos(i);
+    c.fillStyle=FG.sel===i?'rgba(255,230,120,.95)':'rgba(255,255,255,.8)';c.beginPath();c.arc(t.x,t.y,t.r+5,0,7);c.fill();
+    c.fillStyle='rgba(230,245,255,.95)';c.beginPath();c.arc(t.x,t.y,t.r,0,7);c.fill();
+    c.font=Math.round(t.r*1.1)+'px sans-serif';c.textBaseline='middle';c.fillStyle='#000';c.fillText(FOODS[i],t.x,t.y+2);c.textBaseline='alphabetic'}
+  if(FG.drag){c.font='40px sans-serif';c.textBaseline='middle';c.fillText(FOODS[FG.drag.i],FG.drag.x,FG.drag.y);c.textBaseline='alphabetic'}
+  if(FG.cd>0){c.font='bold 120px sans-serif';c.lineWidth=8;c.strokeStyle='rgba(0,40,70,.8)';c.fillStyle='#fff';const n=String(Math.ceil(FG.cd));c.strokeText(n,W/2,H*.45);c.fillText(n,W/2,H*.45)}
+}
+function fgPos(ev){const r=cv.getBoundingClientRect();return[ev.clientX-r.left,ev.clientY-r.top]}
+function fishAt(x,y){let best=null,bd=1e9;for(const e of ents){const R=e.sp.len*esc(e)*1.2+12,d=Math.hypot(e.x-x,e.y-y);if(d<R&&d<bd){bd=d;best=e}}return best}
+function fgDown(ev){
+  if(FG.cd>0)return;const[x,y]=fgPos(ev);
+  for(let i=0;i<3;i++){const t=trayPos(i);if(Math.hypot(x-t.x,y-t.y)<t.r+10){FG.sel=i;FG.drag={i,x,y};try{cv.setPointerCapture(ev.pointerId)}catch(e){}return}}
+  const e=fishAt(x,y);if(e)feedFish(e,FG.sel);
+}
+cv.addEventListener('pointermove',ev=>{if(FG.drag){const q=fgPos(ev);FG.drag.x=q[0];FG.drag.y=q[1]}});
+cv.addEventListener('pointerup',ev=>{if(FG.drag){const[x,y]=fgPos(ev),t=trayPos(FG.drag.i);if(Math.hypot(x-t.x,y-t.y)>24){const e=fishAt(x,y);if(e)feedFish(e,FG.drag.i)}FG.drag=null}});
+
 // ================= 輸入 =================
 cv.addEventListener('pointerdown',e=>{
+  if(FG.on){fgDown(e);return}
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   if(fishing){if(F.st==='bite')actClick();return}
   for(const en of ents){if(Math.hypot(en.x-x,en.y-y)<en.sp.len*esc(en)*1.1){en.lbl=2.2;sayFact(en.sp,en);return}}
@@ -566,7 +649,7 @@ function render(){
   for(const k of kelps)if(!k.front)drawKelp(k);
   // 魚影與魚
   for(const e of ents){const sc=esc(e),dy=(H-SAND+SAND*.5)-e.y;cx.fillStyle=`rgba(40,30,10,${Math.max(0,.2-dy/H*.2)})`;cx.beginPath();cx.ellipse(e.x,H-SAND+SAND*.5,e.sp.len*sc*.9,e.sp.len*sc*.14,0,0,7);cx.fill()}
-  for(const e of ents){const sc=esc(e);drawSp(cx,e.sp,e.x,e.y,e.flip,e.ang,sc,e.ph,1,e.sw)}
+  for(const e of ents){const sc=esc(e);drawSp(cx,e.sp,e.x+(e.shake>0?Math.sin(T*55)*4:0),e.y,e.flip,e.ang,sc,e.ph,1,e.sw)}
   // 飼料
   for(const f of foods){const g=cx.createRadialGradient(f.x-1,f.y-1,.5,f.x,f.y,4);g.addColorStop(0,'#ffd9a0');g.addColorStop(1,'#c47a2c');cx.fillStyle=g;cx.beginPath();cx.arc(f.x,f.y,3.4,0,7);cx.fill()}
   // 釣線
@@ -596,6 +679,7 @@ function render(){
   cx.textAlign='center';
   for(const e of ents)if(e.lbl>0){const t=`${e.sp.name}・${RN[e.sp.r]}・${e.f.g>=1?'成年':'幼體 '+Math.round(e.f.g*100)+'%'}`;cx.font='bold 13px sans-serif';const w=cx.measureText(t).width+16,yy=e.y-e.sp.len*esc(e)*(e.sp.h||.6)-26;cx.globalAlpha=Math.min(1,e.lbl*2);cx.fillStyle='rgba(0,20,40,.75)';rr(cx,e.x-w/2,yy,w,22,11);cx.fill();cx.fillStyle='#fff';cx.fillText(t,e.x,yy+16);cx.globalAlpha=1}
   cx.font='bold 17px sans-serif';for(const f of floats){cx.globalAlpha=Math.min(1,f.t);cx.strokeStyle='#0008';cx.lineWidth=3;cx.strokeText(f.s,f.x,f.y);cx.fillStyle='#ffe27a';cx.fillText(f.s,f.x,f.y)}cx.globalAlpha=1;
+  if(FG.on)drawFeed();
   cx.drawImage(fgC,0,0,W,H);
   // 拉竿條
   if(fishing&&F.st==='bite'){
@@ -607,7 +691,7 @@ function render(){
   }
 }
 let last=performance.now();
-function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;T+=dt;updateEnts(dt);if(fishing)updateFishing(dt);render();requestAnimationFrame(loop)}
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;T+=dt;updateEnts(dt);if(fishing)updateFishing(dt);if(FG.on)updateFeed(dt);render();requestAnimationFrame(loop)}
 
 // ================= UI =================
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2200)}
