@@ -14,7 +14,8 @@ html,body{margin:0;height:100%;background:#041824;color:#e8f6ff;font-family:syst
 #hud .sp{flex:1}
 #hint{font-size:12px;color:#8fc9e0}
 #tank{flex:1;min-height:0;width:100%;display:block;touch-action:none}
-#bar{display:flex;gap:8px;padding:8px;background:linear-gradient(#08273a,#061d2c);justify-content:center}
+#bar button{padding:9px 11px;font-size:14px}
+#bar{flex-wrap:wrap;display:flex;gap:8px;padding:8px;background:linear-gradient(#08273a,#061d2c);justify-content:center}
 button{font:inherit;color:#fff;background:linear-gradient(#2c8fb8,#1b6a91);border:1px solid #ffffff30;box-shadow:0 2px 6px #0006,inset 0 1px 0 #ffffff40;border-radius:12px;padding:10px 18px;cursor:pointer}
 button:active{transform:scale(.96)}
 button.on{background:linear-gradient(#f0904a,#d2631a)}
@@ -38,6 +39,11 @@ button:disabled{opacity:.45}
 .r0{color:#c9d6df}.r1{color:#6fe36f}.r2{color:#6db4ff}.r3{color:#d28bff}.r4{color:#ffc02e}
 .shop{display:flex;justify-content:space-between;align-items:center;background:#0a2b3d;border-radius:10px;padding:10px;margin:6px 0;gap:8px}
 .shop small{color:#9cc}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.mc{aspect-ratio:3/4;border-radius:12px;position:relative;cursor:pointer;background:linear-gradient(135deg,#2c8fb8,#1b4f7a);border:2px solid #ffffff40;display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}
+.mc canvas{width:100%;height:100%;display:none;background:linear-gradient(#58c8e0,#17779f)}
+.mc.up canvas{display:block}.mc.up .q{display:none}
+.mc.ok{border-color:#4adf7a;box-shadow:0 0 12px #4adf7a}
 </style>
 </head>
 <body>
@@ -53,6 +59,7 @@ button:disabled{opacity:.45}
   <div id="bar">
     <button id="bFish">🎣 釣魚</button>
     <button id="bFeed">🍤 餵魚</button>
+    <button id="bMem">🃏 翻牌</button>
     <button id="bDex">📖 圖鑑</button>
     <button id="bShop">🛒 商店</button>
   </div>
@@ -60,6 +67,7 @@ button:disabled{opacity:.45}
 <div id="toast"></div>
 <div class="modal" id="mDex"><div class="card"><h2>📖 圖鑑 <small id="dexProg"></small></h2><div class="grid" id="dexGrid"></div><p><button onclick="closeM()">關閉</button></p></div></div>
 <div class="modal" id="mShop"><div class="card"><h2>🛒 商店</h2><div id="shopList"></div><p><button onclick="closeM()">關閉</button></p></div></div>
+<div class="modal" id="mMem"><div class="card" style="text-align:center"><h2>🃏 小魚翻翻牌</h2><div id="mInfo" style="color:#9cd">找出一樣的小魚！</div><div class="mgrid" id="mGrid"></div><button id="mAgain">再玩一次</button> <button onclick="closeM()">關閉</button></div></div>
 <div class="modal" id="mFeed"><div class="card" style="text-align:center"><h2>🍤 餵魚遊戲結束！</h2><div id="fStars" style="font-size:44px"></div><p id="fMsg" style="font-size:18px"></p><button onclick="closeM()">好！</button></div></div>
 <div class="modal" id="mCatch"><div class="card" style="text-align:center"><h2 id="cTitle"></h2><canvas id="cCv" width="300" height="190" style="width:300px;max-width:100%;height:auto;border-radius:12px"></canvas><p id="cMsg"></p><button onclick="closeM()">好！</button></div></div>
 
@@ -622,6 +630,37 @@ function fgDown(ev){
 }
 cv.addEventListener('pointermove',ev=>{if(FG.drag){const q=fgPos(ev);FG.drag.x=q[0];FG.drag.y=q[1]}});
 cv.addEventListener('pointerup',ev=>{if(FG.drag){const[x,y]=fgPos(ev),t=trayPos(FG.drag.i);if(Math.hypot(x-t.x,y-t.y)>24){const e=fishAt(x,y);if(e)feedFish(e,FG.drag.i)}FG.drag=null}});
+
+
+// ================= 翻牌配對 =================
+const MEM={cards:[],first:null,lock:false,moves:0,left:0};
+function memStart(){
+  const known=SP.filter(sp=>S.found[sp.id]),rest=SP.filter(sp=>!S.found[sp.id]&&sp.r<=2);
+  const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+  const pick=shuf(known).concat(shuf(rest)).slice(0,6);
+  const deck=shuf(pick.concat(pick));
+  const g=document.getElementById('mGrid');g.innerHTML='';MEM.first=null;MEM.lock=false;MEM.moves=0;MEM.left=6;
+  document.getElementById('mInfo').textContent='找出一樣的小魚！步數：0';
+  deck.forEach(sp=>{
+    const d=document.createElement('div');d.className='mc';d.innerHTML='<span class="q">❓</span>';
+    const c=document.createElement('canvas');c.width=150;c.height=200;const x=c.getContext('2d');
+    drawSp(x,sp,sp.kind==='turtle'?72:75,100,1,0,Math.min(3.4,(sp.kind==='turtle'?46:60)/sp.len),1,1,1);d.appendChild(c);
+    d.onclick=()=>memFlip(d,sp);g.appendChild(d)});
+}
+function memFlip(d,sp){
+  if(MEM.lock||d.classList.contains('up')||d.classList.contains('ok'))return;
+  d.classList.add('up');sfx.click();say(sp.name);
+  if(!MEM.first){MEM.first={d,sp};return}
+  MEM.moves++;document.getElementById('mInfo').textContent='找出一樣的小魚！步數：'+MEM.moves;
+  const a=MEM.first;MEM.first=null;
+  if(a.sp===sp){a.d.classList.add('ok');d.classList.add('ok');MEM.left--;sfx.coin();
+    if(MEM.left===0){const stars=MEM.moves<=8?3:MEM.moves<=12?2:1,coins=stars*10;S.coins+=coins;save();updHud();sfx.catch(stars+1);
+      document.getElementById('mInfo').innerHTML=`🎉 全部配對成功！${'⭐'.repeat(stars)}<br>${MEM.moves} 步，獲得 🪙 ${coins}`;say(`太棒了！你只用了${MEM.moves}步，全部找到了！`,1)}
+    else setTimeout(()=>say('配對成功！',0,1),700)}
+  else{MEM.lock=true;setTimeout(()=>{a.d.classList.remove('up');d.classList.remove('up');MEM.lock=false},900)}
+}
+document.getElementById('bMem').onclick=()=>{if(FG.on||fishing){toast('先結束目前的遊戲喔');return}memStart();say('翻開兩張牌，找出一樣的小魚！');document.getElementById('mMem').classList.add('show')};
+document.getElementById('mAgain').onclick=()=>{memStart()};
 
 // ================= 輸入 =================
 cv.addEventListener('pointerdown',e=>{
