@@ -42,7 +42,7 @@ button:disabled{opacity:.45}
 </head>
 <body>
 <div id="app">
-  <div id="hud"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">🐟 <b id="count">0</b>/<span id="cap">0</span></span><span class="sp"></span><span id="hint"></span><button id="bMute" class="pill" style="padding:4px 10px;box-shadow:none">🔊</button></div>
+  <div id="hud"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">🐟 <b id="count">0</b>/<span id="cap">0</span></span><span class="sp"></span><span id="hint"></span><button id="bVoice" class="pill" style="padding:4px 10px;box-shadow:none">🗣</button><button id="bMute" class="pill" style="padding:4px 10px;box-shadow:none">🔊</button></div>
   <canvas id="tank"></canvas>
   <div id="fpanel">
     <button class="bait" data-b="normal">普通餌 ∞</button>
@@ -93,6 +93,12 @@ const SP=[
  {id:'t_hawk',name:'玳瑁龜',r:4,kind:'turtle',c1:'#c0842f',c2:'#2e1606',skin:'#d9a550',spd:24,len:30,glow:'#fb6'},
 ];
 const BYID=Object.fromEntries(SP.map(s=>[s.id,s]));
+const FACTS={goldfish:'金魚是人類養了一千多年的小魚喔！',guppy:'孔雀魚很愛生寶寶，寶寶一出生就會游泳！',zebra:'斑馬魚身上有條紋，像小斑馬一樣。',t_grass:'草龜喜歡曬太陽，什麼東西都吃。',
+ clown:'小丑魚住在海葵裡，海葵是牠的保護傘。',angel:'神仙魚的身體像三角形，游起來好優雅。',tang:'藍倒吊是藍色的，尾巴黃黃的，好漂亮。',t_red:'巴西龜耳朵旁邊有紅色條紋，所以又叫紅耳龜。',
+ puffer:'河豚生氣的時候，會把肚子鼓得圓滾滾！',betta:'鬥魚的尾巴像漂亮的裙子，會張得開開的。',lion:'獅子魚背上有長長的刺，要小心不要碰到喔。',t_star:'星龜的殼上有星星一樣的花紋。',
+ koi:'錦鯉有紅色和白色的花紋，是幸運的象徵。',lantern:'燈籠魚身上會發光，像一盞小燈籠。',t_green:'綠蠵龜是海龜，可以游好遠好遠。',arowana:'龍魚的身體長長的，像一條小龍。',
+ moon:'月光魚銀銀亮亮的，像月亮一樣。',t_hawk:'玳瑁龜是很珍貴的海龜，我們要好好保護牠。'};
+SP.forEach(sp=>sp.fact=FACTS[sp.id]||'');
 SP.forEach((sp,i)=>{
   const R=rng(100+i*37);
   if(sp.kind==='turtle'){sp.skinD=mix(sp.skin,-.35);sp.skinL=mix(sp.skin,.25);sp.belly='#eadfb4';}
@@ -401,6 +407,25 @@ const bm=document.getElementById('bMute');
 function updMute(){bm.textContent=S.mute?'🔇':'🔊';if(AU.master)AU.master.gain.value=auGain()}
 bm.onclick=()=>{S.mute=!S.mute;save();updMute()};
 
+
+// ================= 語音（給小朋友）=================
+let VOICE=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_]HK/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}catch(e){}}
+if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
+function say(t,urgent,low){
+  if(S.voiceOff||!('speechSynthesis' in window)||!userActed)return;
+  try{if(low&&speechSynthesis.speaking)return;speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';if(VOICE)u.voice=VOICE;u.rate=.88;u.pitch=1.35;u.volume=1;speechSynthesis.speak(u)}catch(e){}
+}
+let userActed=false;
+document.addEventListener('pointerdown',()=>{if(userActed)return;userActed=true;setTimeout(()=>say('歡迎來到釣手水族箱！點一點水面，餵小魚吃飯。按釣魚，可以釣到新朋友喔！'),500)},{once:false,passive:true});
+const bv=document.getElementById('bVoice');
+function updVoice(){bv.textContent=S.voiceOff?'🤐':'🗣'}
+bv.onclick=()=>{S.voiceOff=!S.voiceOff;save();updVoice();if(S.voiceOff){try{speechSynthesis.cancel()}catch(e){}}else say('語音開啟囉！')};
+function sayFact(sp,e){say('我是'+sp.name+'。'+(e&&e.f.g<1?'我還是寶寶，要多吃東西長大喔！':sp.fact))}
+const TIPS=['小朋友，點一點水面，可以餵小魚吃飯喔！','按釣魚，可以釣到新的朋友！','吃飽的小魚會長大喔！','用好餌可以釣到更稀有的魚喔！','點一點小魚，聽聽牠在說什麼！'];
+setInterval(()=>{if(!fishing&&userActed&&!document.querySelector('.modal.show'))say(TIPS[Math.floor(Math.random()*TIPS.length)],0,1)},60000);
+
 // ================= 魚缸行為 =================
 function esc(e){return SCALE*e.sc*(.55+.45*e.f.g)}
 function mkEnt(f){const sp=BYID[f.id];const e={f,sp,fedAt:-999,x:Math.random()*W,y:SURF+60+Math.random()*(H-SURF-SAND-120),vx:0,vy:0,flip:Math.random()<.5?-1:1,dirT:1,ang:0,tx:0,ty:0,tm:0,full:0,ph:Math.random()*9,sc:.92+Math.random()*.22,sw:1,spdv:.85+Math.random()*.3,lbl:0};e.dirT=e.flip;return e}
@@ -414,7 +439,7 @@ function updateEnts(dt){
     if(e.full<=0&&foods.length){let bd=1e9;for(const f of foods){const d=Math.hypot(f.x-e.x,f.y-e.y);if(d<bd){bd=d;target=f}}}
     let tx=e.tx,ty=e.ty,sp=e.sp.spd*SCALE*.8*e.spdv;
     if(target){tx=target.x;ty=target.y;sp*=2.2;
-      if(Math.hypot(tx-e.x,ty-e.y)<lenPx*.9+6){foods.splice(foods.indexOf(target),1);e.full=25+Math.random()*15;e.fedAt=T;const g=e.sp.r+1;S.coins+=g;floats.push({x:e.x,y:e.y-10,t:1.3,s:'+'+g+' 🪙'});sfx.coin();if(e.f.g<1){e.f.g=Math.min(1,e.f.g+.1);if(e.f.g>=1){floats.push({x:e.x,y:e.y-34,t:2,s:'🎉 長大了！'});sfx.chime()}}updHud();save();}
+      if(Math.hypot(tx-e.x,ty-e.y)<lenPx*.9+6){foods.splice(foods.indexOf(target),1);e.full=25+Math.random()*15;e.fedAt=T;const g=e.sp.r+1;S.coins+=g;floats.push({x:e.x,y:e.y-10,t:1.3,s:'+'+g+' 🪙'});sfx.coin();if(Math.random()<.3)say('好好吃！',0,1);if(e.f.g<1){e.f.g=Math.min(1,e.f.g+.1);if(e.f.g>=1){floats.push({x:e.x,y:e.y-34,t:2,s:'🎉 長大了！'});sfx.chime();say(e.sp.name+'長大了！好棒喔！')}}updHud();save();}
     }else if(e.tm<=0||Math.hypot(tx-e.x,ty-e.y)<14)pickTarget(e);
     let dx=tx-e.x,dy=ty-e.y;const d=Math.hypot(dx,dy)||1;let dvx=dx/d*sp,dvy=dy/d*sp*.7;
     for(const o of ents){if(o===e)continue;const ox=e.x-o.x,oy=e.y-o.y,od=Math.hypot(ox,oy),md=(lenPx+o.sp.len*esc(o))*.8;if(od<md&&od>.01){dvx+=ox/od*sp*.6*(1-od/md);dvy+=oy/od*sp*.6*(1-od/md)}}
@@ -446,7 +471,7 @@ function tryBreed(){
   const id=ids[Math.floor(Math.random()*ids.length)],sp=BYID[id];
   if(Math.random()>[.7,.55,.4,.25,.12][sp.r])return;
   const par=by[id][0],nf={id,g:.25};S.fishes.push(nf);const ne=mkEnt(nf);ne.x=par.x;ne.y=par.y;ents.push(ne);
-  floats.push({x:par.x,y:par.y-24,t:2.5,s:'💕 '+sp.name+'寶寶誕生！'});toast('💕 '+sp.name+' 生了小寶寶！');sfx.chime();updHud();save();
+  floats.push({x:par.x,y:par.y-24,t:2.5,s:'💕 '+sp.name+'寶寶誕生！'});toast('💕 '+sp.name+' 生了小寶寶！');sfx.chime();say(sp.name+'生寶寶了！好可愛！');updHud();save();
 }
 
 // ================= 釣魚 =================
@@ -464,12 +489,12 @@ function actClick(){
   if(F.st==='idle'){
     let b=S.sel;if(b!=='normal'){if(S.bait[b]<=0){S.sel='normal';b='normal'}else S.bait[b]--}
     F.bait=b;save();updBait();
-    sfx.splash();F.st='cast';F.lx=W*.15+Math.random()*W*.7;F.hy=SURF;F.tm=0;
+    sfx.splash();say('放線囉！耐心等一等喔。');F.st='cast';F.lx=W*.15+Math.random()*W*.7;F.hy=SURF;F.tm=0;
   }else if(F.st==='cast'||F.st==='wait'){
-    F.st='idle';toast('太早拉竿了…魚被嚇跑了');
+    F.st='idle';toast('太早拉竿了…魚被嚇跑了');say('太早了，要等魚咬鉤才能拉喔！');
   }else if(F.st==='bite'){
     const ok=Math.abs(F.p-F.zc)<=F.zw/2;
-    if(ok)finishCatch();else{toast('魚掙脫了！'+F.sp.name+'逃走了…');F.st='idle';sfx.fail()}
+    if(ok)finishCatch();else{toast('魚掙脫了！'+F.sp.name+'逃走了…');F.st='idle';sfx.fail();say('魚跑掉了，沒關係，再試一次！')}
   }
   updAct();
 }
@@ -480,18 +505,18 @@ function finishCatch(){
   if(S.fishes.length>=S.cap){const v=VALUE[sp.r];S.coins+=v;msg=`水族箱已滿，自動賣出 +${v}🪙（可到商店擴建）`}
   else{const nf={id:sp.id,g:.5};S.fishes.push(nf);ents.push(mkEnt(nf));msg='已放進水族箱！幼魚吃飽就會長大'}
   if(S.found[sp.id]===1)msg='🆕 新發現！'+msg;
-  save();updHud();sfx.catch(sp.r);showCatch(sp,msg);
+  save();updHud();sfx.catch(sp.r);say('哇！你釣到'+sp.name+'！'+(S.found[sp.id]===1?'這是新朋友喔！':'')+['','好棒！','好厲害！','太厲害了！這很稀有！','天啊！是傳說中的魚！'][sp.r]+sp.fact,1);showCatch(sp,msg);
 }
 function updateFishing(dt){
   if(F.st==='cast'){F.hy+=170*dt;const dep=Math.min(H-SAND-30,H*.5);if(F.hy>=dep){F.hy=dep;F.st='wait';F.tm=1.5+Math.random()*3.5;
       const b=BAITS[F.bait||'normal'];F.sp=rollSpecies(b.mult);F.wild={x:F.lx+(Math.random()<.5?-1:1)*(W*.5),y:F.hy+30,ph:0};updAct()}}
   else if(F.st==='wait'){
     F.tm-=dt;const w=F.wild;w.ph+=dt;w.x+=(F.lx+(F.lx>w.x?-1:1)*0-w.x)*dt*(F.tm<1?2.2:.5);w.y+=(F.hy+10-w.y)*dt;
-    if(F.tm<=0){F.st='bite';sfx.bite();F.t=0;F.p=Math.random();F.dirp=1;F.zw=ZONE[F.sp.r];F.zc=F.zw/2+Math.random()*(1-F.zw);F.spd=.7+F.sp.r*.22;updAct()}
+    if(F.tm<=0){F.st='bite';sfx.bite();say('有魚上鉤了！快按拉！',1);F.t=0;F.p=Math.random();F.dirp=1;F.zw=ZONE[F.sp.r];F.zc=F.zw/2+Math.random()*(1-F.zw);F.spd=.7+F.sp.r*.22;updAct()}
   }else if(F.st==='bite'){
     F.t+=dt;F.p+=F.dirp*F.spd*dt;if(F.p>1){F.p=1;F.dirp=-1}if(F.p<0){F.p=0;F.dirp=1}
     F.wild.ph+=dt*3;F.wild.x=F.lx+Math.sin(F.t*26)*5;
-    if(F.t>6){F.st='idle';toast('等太久，魚跑掉了');updAct()}
+    if(F.t>6){F.st='idle';toast('等太久，魚跑掉了');say('魚跑掉了，下次要快一點喔！');updAct()}
   }
 }
 function updAct(){
@@ -506,13 +531,13 @@ function updBait(){
 document.querySelectorAll('.bait').forEach(b=>b.onclick=()=>{
   if(F.st!=='idle')return;const k=b.dataset.b;
   if(k!=='normal'&&S.bait[k]<=0){toast('沒有'+BAITS[k].name+'了，去商店買');return}
-  S.sel=k;save();updBait();
+  S.sel=k;save();updBait();say(BAITS[k].name);
 });
 act.onclick=actClick;
 document.getElementById('bFish').onclick=()=>{
   if(fishing&&F.st!=='idle')return;
   fishing=!fishing;fpanel.classList.toggle('show',fishing);document.getElementById('bFish').classList.toggle('on',fishing);
-  F.st='idle';updAct();updBait();updHud();requestAnimationFrame(resize);
+  if(fishing)say('按拋竿，等魚上鉤！');F.st='idle';updAct();updBait();updHud();requestAnimationFrame(resize);
 };
 addEventListener('keydown',e=>{if(e.code==='Space'&&fishing){e.preventDefault();actClick()}});
 
@@ -520,7 +545,7 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&fishing){e.preventDefault();
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   if(fishing){if(F.st==='bite')actClick();return}
-  for(const en of ents){if(Math.hypot(en.x-x,en.y-y)<en.sp.len*esc(en)*1.1){en.lbl=2.2;return}}
+  for(const en of ents){if(Math.hypot(en.x-x,en.y-y)<en.sp.len*esc(en)*1.1){en.lbl=2.2;sayFact(en.sp,en);return}}
   if(foods.length>=14)return;
   sfx.drop();for(let i=0;i<3;i++)foods.push({x:x+Math.random()*26-13,y:Math.max(SURF,y)+Math.random()*8});
 });
@@ -610,12 +635,12 @@ document.getElementById('bDex').onclick=()=>{
     const x=c.getContext('2d');const s=Math.min(3,44/sp.len*1.5);
     drawSp(x,sp,110,66,1,0,s,1,1,1);
     if(!k){x.globalCompositeOperation='source-atop';x.fillStyle='#0a2434';x.fillRect(0,0,220,130)}
-    d.appendChild(c);
+    d.appendChild(c);if(k)d.onclick=()=>{sayFact(sp);toast(sp.fact)};
     d.insertAdjacentHTML('beforeend',k?`<div class="r${sp.r}">${sp.name}</div><div>${RN[sp.r]} ×${k}</div>`:`<div>？？？</div><div class="r${sp.r}">${RN[sp.r]}</div>`);
     g.appendChild(d);
   }
   document.getElementById('dexProg').textContent=`${n}/${SP.length}`;
-  document.getElementById('mDex').classList.add('show');
+  say('這是魚魚圖鑑！點一點，認識你的朋友。');document.getElementById('mDex').classList.add('show');
 };
 function shopRender(){
   const items=[
@@ -626,12 +651,12 @@ function shopRender(){
   DECOR.forEach(dc=>items.push({n:dc.name,d:dc.d,p:dc.p,own:S.decor.includes(dc.id),f:()=>{S.decor.push(dc.id);resize()}}));
   const l=document.getElementById('shopList');l.innerHTML=`<div>🪙 ${S.coins}</div>`;
   items.forEach(it=>{const d=document.createElement('div');d.className='shop';d.innerHTML=`<div><b>${it.n}</b><br><small>${it.d}</small></div>`;
-    const b=document.createElement('button');b.textContent=it.own?'已擁有':'🪙 '+it.p;b.disabled=!!it.own||S.coins<it.p;b.onclick=()=>{sfx.coin();S.coins-=it.p;it.f();save();updHud();updBait();shopRender()};d.appendChild(b);l.appendChild(d)});
+    const b=document.createElement('button');b.textContent=it.own?'已擁有':'🪙 '+it.p;b.disabled=!!it.own||S.coins<it.p;b.onclick=()=>{sfx.coin();say('買好了！謝謝你！');S.coins-=it.p;it.f();save();updHud();updBait();shopRender()};d.appendChild(b);l.appendChild(d)});
 }
-document.getElementById('bShop').onclick=()=>{shopRender();document.getElementById('mShop').classList.add('show')};
+document.getElementById('bShop').onclick=()=>{say('這裡可以買魚餌和裝飾喔！');shopRender();document.getElementById('mShop').classList.add('show')};
 
 // ================= 啟動 =================
-updMute();resize();rebuild();updHud();updBait();updAct();
+updMute();updVoice();resize();rebuild();updHud();updBait();updAct();
 if(S.fishes.length===1&&Object.keys(S.found).length===1)setTimeout(()=>toast('你只有一條金魚！點「釣魚」去釣新夥伴吧'),600);
 requestAnimationFrame(loop);
 window.__S=()=>S;
