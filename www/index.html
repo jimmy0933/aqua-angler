@@ -101,13 +101,36 @@ const SP=[
  {id:'arowana',name:'龍魚',r:4,c1:'#e9b638',c2:'#c0392b',len:42,h:.27,spd:32,glow:'#fc4',fc:'#e96a38',fin:1.6,tl:1.0,th:1.0},
  {id:'moon',name:'月光魚',r:4,c1:'#dff0ff',c2:'#9fd0ff',len:22,h:.85,spd:28,glow:'#9cf',fc:'#b8dcff',fin:1.2,tl:1.0,th:1.1},
  {id:'t_hawk',name:'玳瑁龜',r:4,kind:'turtle',c1:'#c0842f',c2:'#2e1606',skin:'#d9a550',spd:24,len:30,glow:'#fb6'},
+ {id:'molly',name:'黑瑪麗',r:0,c1:'#2b2f40',c2:'#6a7396',len:13,h:.5,spd:44,fc:'#4a5070'},
+ {id:'neon',name:'日光燈魚',r:0,c1:'#b9c9da',c2:'#2fe0ff',len:11,h:.36,spd:58,pat:'hstripes',fc:'#e8eef5'},
+ {id:'carp',name:'鯽魚',r:0,c1:'#a8935a',c2:'#d8c487',len:19,h:.55,spd:34,fc:'#8a7840',tl:1,th:.8},
+ {id:'discus',name:'七彩神仙',r:1,c1:'#ea8a3c',c2:'#35a8cc',len:16,h:1,spd:28,bands:[[.28,.06],[.48,.06],[.68,.06]],fin:1.3,fc:'#d86a28',tl:.8,th:.8},
+ {id:'rainbow',name:'彩虹魚',r:1,c1:'#48a8ea',c2:'#ff9a3a',len:17,h:.42,spd:46,pat:'hstripes',fc:'#78c4f4',tl:1.2},
+ {id:'butterfly',name:'蝴蝶魚',r:1,c1:'#ffe04a',c2:'#1c1c1c',len:14,h:.88,spd:32,bands:[[.66,.05]],fin:1.3,fc:'#f0c030',tl:.8,th:.7},
+ {id:'barb',name:'虎皮魚',r:1,c1:'#eaa83a',c2:'#1d1d1d',len:12,h:.55,spd:48,bands:[[.28,.05],[.52,.05],[.78,.04]],fc:'#e03a2a'},
+ {id:'mandarin',name:'花斑連鰭鮋',r:2,c1:'#2a6ad4',c2:'#ff8a2a',len:13,h:.5,spd:30,pat:'spots',nsp:12,sr:.16,fc:'#ff8a2a',tl:1.2,th:1.0,fin:1.4},
+ {id:'parrot',name:'鸚鵡魚',r:2,c1:'#36c8a0',c2:'#f060b0',len:24,h:.62,spd:30,pat:'spots',nsp:9,sr:.18,fc:'#f060b0',tl:1.1},
+ {id:'sword',name:'劍尾魚',r:2,c1:'#d23a2a',c2:'#2a8a3a',len:15,h:.42,spd:44,fc:'#2a8a3a',tl:1.8,th:.5,pat:'hstripes'},
+ {id:'t_snap',name:'鱷龜',r:2,kind:'turtle',c1:'#5c5c3c',c2:'#26261a',skin:'#7c7c4c',spd:14,len:26},
+ {id:'ranchu',name:'蘭壽',r:3,c1:'#ffc4a4',c2:'#e84a2a',len:20,h:.92,spd:24,pat:'spots',nsp:5,sr:.5,fc:'#ffd8c4',tl:1.7,th:1.5,fin:1.5},
+ {id:'goldkoi',name:'黃金錦鯉',r:3,c1:'#ffd24a',c2:'#fff0a8',len:28,h:.46,spd:34,pat:'spots',nsp:5,sr:.5,fc:'#ffe27a',glow:'#fc4',tl:1.1},
+ {id:'t_albino',name:'白化龜',r:3,kind:'turtle',c1:'#f1e7cb',c2:'#c49c98',skin:'#f4d9cb',spd:18,len:24,glow:'#fff'},
+ {id:'phoenix',name:'鳳凰魚',r:4,c1:'#ff5a2a',c2:'#ffd23a',len:30,h:.5,spd:34,glow:'#f84',fc:'#ffb02a',fin:2.4,tl:2.3,th:1.7,pat:'spots',nsp:8,sr:.14},
+ {id:'aurora',name:'極光魚',r:4,c1:'#7a5aff',c2:'#3affc8',len:26,h:.6,spd:32,glow:'#a6f',fc:'#4cf0d0',fin:1.9,tl:1.6,th:1.3,pat:'spots',nsp:14,sr:.12},
+ {id:'t_dragon',name:'龍龜',r:4,kind:'turtle',c1:'#2a7a6a',c2:'#f0d060',skin:'#3a9a80',spd:22,len:32,glow:'#4fd'},
 ];
+SP.sort((a,b)=>a.r-b.r);
 const BYID=Object.fromEntries(SP.map(s=>[s.id,s]));
 const FACTS={goldfish:'金魚是人類養了一千多年的小魚喔！',guppy:'孔雀魚很愛生寶寶，寶寶一出生就會游泳！',zebra:'斑馬魚身上有條紋，像小斑馬一樣。',t_grass:'草龜喜歡曬太陽，什麼東西都吃。',
  clown:'小丑魚住在海葵裡，海葵是牠的保護傘。',angel:'神仙魚的身體像三角形，游起來好優雅。',tang:'藍倒吊是藍色的，尾巴黃黃的，好漂亮。',t_red:'巴西龜耳朵旁邊有紅色條紋，所以又叫紅耳龜。',
  puffer:'河豚生氣的時候，會把肚子鼓得圓滾滾！',betta:'鬥魚的尾巴像漂亮的裙子，會張得開開的。',lion:'獅子魚背上有長長的刺，要小心不要碰到喔。',t_star:'星龜的殼上有星星一樣的花紋。',
  koi:'錦鯉有紅色和白色的花紋，是幸運的象徵。',lantern:'燈籠魚身上會發光，像一盞小燈籠。',t_green:'綠蠵龜是海龜，可以游好遠好遠。',arowana:'龍魚的身體長長的，像一條小龍。',
- moon:'月光魚銀銀亮亮的，像月亮一樣。',t_hawk:'玳瑁龜是很珍貴的海龜，我們要好好保護牠。'};
+ moon:'月光魚銀銀亮亮的，像月亮一樣。',t_hawk:'玳瑁龜是很珍貴的海龜，我們要好好保護牠。',
+ molly:'黑瑪麗全身黑黑的，像穿了小禮服。',neon:'日光燈魚身上有一條亮亮的藍線，像日光燈一樣。',carp:'鯽魚很強壯，是金魚的老祖先喔！',
+ discus:'七彩神仙魚圓圓的，像一個彩色的盤子。',rainbow:'彩虹魚身上有好多顏色，像彩虹一樣。',butterfly:'蝴蝶魚的身體扁扁的，游起來像蝴蝶在飛。',barb:'虎皮魚身上有黑色的條紋，像小老虎。',
+ mandarin:'花斑連鰭鮋是海裡最漂亮的小魚之一，像穿了彩色的衣服。',parrot:'鸚鵡魚有堅硬的嘴巴，像鸚鵡的嘴。',sword:'劍尾魚的尾巴下面有一支長長的劍。',t_snap:'鱷龜的嘴巴很有力，我們不要摸牠喔。',
+ ranchu:'蘭壽圓圓胖胖，頭上有一頂可愛的肉冠。',goldkoi:'黃金錦鯉全身金光閃閃，像一條小金條。',t_albino:'白化龜全身白白的，非常罕見。',
+ phoenix:'鳳凰魚的尾巴像火焰，傳說牠會帶來好運。',aurora:'極光魚身上有七彩的光，像夜空中的極光。',t_dragon:'龍龜是傳說中的神獸，背著一座小小的山。'};
 SP.forEach(sp=>sp.fact=FACTS[sp.id]||'');
 SP.forEach((sp,i)=>{
   const R=rng(100+i*37);
@@ -141,7 +164,7 @@ function drawFish(c,sp,x,y,flip,ang,s,t,a,sw){
     return{x:L-2*L*u,p,yc:Math.sin(ph-u*3.4)*amp*u*u*(.4+.6*u)}};
   const G=[];for(let i=0;i<=N;i++)G.push(g(i/N));
   const top=G.map(q=>[q.x,q.yc-Hh*q.p*.92]),bot=G.map(q=>[q.x,q.yc+Hh*q.p*1.08]);
-  if(sp.glow){c.globalCompositeOperation='lighter';const rg=c.createRadialGradient(0,0,0,0,0,L*2.4);rg.addColorStop(0,rgba(sp.glow,.38));rg.addColorStop(1,rgba(sp.glow,0));c.fillStyle=rg;c.fillRect(-L*2.5,-L*2.5,L*5,L*5);c.globalCompositeOperation='source-over'}
+  if(sp.glow){c.globalCompositeOperation='lighter';const rg=c.createRadialGradient(0,0,0,0,0,L*2.4);rg.addColorStop(0,rgba(sp.glow,.38));rg.addColorStop(1,rgba(sp.glow,0));c.fillStyle=rg;c.beginPath();c.arc(0,0,L*2.4,0,7);c.fill();c.globalCompositeOperation='source-over'}
   // --- 尾鰭 ---
   const q0=G[N],bx=q0.x,by=q0.yc,wob=Math.sin(ph-3.4-.7)*Hh*.5*(.4+sw*.6);
   const tipX=bx-L*sp.tl*1.05,spread=Hh*sp.th*1.05;
@@ -211,7 +234,7 @@ function flipper(c,bx,by,len,wid,rot,fill){
 function drawTurtle(c,sp,x,y,flip,ang,s,t,a){
   c.save();c.translate(x,y+Math.sin(t*1.3)*1.5);c.rotate((ang||0)*.5);c.scale(flip*s,s);c.globalAlpha=a==null?1:a;
   const L=sp.len,H=L*.52,f=Math.sin(t*2.3),f2=Math.sin(t*2.3+1.8);
-  if(sp.glow){c.globalCompositeOperation='lighter';const rg=c.createRadialGradient(0,0,0,0,0,L*2);rg.addColorStop(0,rgba(sp.glow,.3));rg.addColorStop(1,rgba(sp.glow,0));c.fillStyle=rg;c.fillRect(-L*2,-L*2,L*4,L*4);c.globalCompositeOperation='source-over'}
+  if(sp.glow){c.globalCompositeOperation='lighter';const rg=c.createRadialGradient(0,0,0,0,0,L*2);rg.addColorStop(0,rgba(sp.glow,.3));rg.addColorStop(1,rgba(sp.glow,0));c.fillStyle=rg;c.beginPath();c.arc(0,0,L*2,0,7);c.fill();c.globalCompositeOperation='source-over'}
   // 遠側鰭
   flipper(c,L*.5,H*.3,L*.8,L*.2,.75+f*.5,sp.skinD);
   flipper(c,-L*.65,H*.35,L*.42,L*.15,2.5+f2*.3,sp.skinD);
@@ -906,7 +929,7 @@ document.getElementById('bDex').onclick=()=>{
   for(const sp of SP){
     const d=document.createElement('div');d.className='cell';const k=S.found[sp.id]||0;if(k)n++;
     const c=document.createElement('canvas');c.width=220;c.height=130;
-    const x=c.getContext('2d');const s=Math.min(3,44/sp.len*1.5);
+    const x=c.getContext('2d');const s=Math.min(3,44/sp.len*1.5,sp.kind==='turtle'?9:34/(sp.len*(sp.h||.6)*Math.max(1,(sp.fin||1)*.85)));
     drawSp(x,sp,110,66,1,0,s,1,1,1);
     if(!k){x.globalCompositeOperation='source-atop';x.fillStyle='#0a2434';x.fillRect(0,0,220,130)}
     d.appendChild(c);if(k)d.onclick=()=>{sayFact(sp);toast(sp.fact)};
