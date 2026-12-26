@@ -8,18 +8,19 @@ function float(x,y,s,col='#fff',t=1.4){floats.push({x,y,s,col,t,t0:t})}
 // ================= 魚缸行為 =================
 const adultPx=sp=>(34+sp.len*1.7)*(sp.kind==='turtle'?1.12:1);
 const sizeOf=e=>adultPx(e.sp)*SCALE*e.sc*(.5+.5*e.f.g)*(.8+.34*e.z);
-const topY=()=>FG.on?150:92;
+const topY=()=>FG.on?150:tank?172:120;
 function mkEnt(f){const sp=BYID[f.id],d=Math.random()<.5?-1:1;return{f,sp,x:rnd(50,W-50),y:rnd(110,Math.max(140,FLOOR-40)),z:Math.random(),vx:0,vy:0,flip:d,dirT:d,ang:0,tx:0,ty:0,tm:0,full:0,fedAt:-999,ph:rnd(0,9),sc:rnd(.94,1.1),sw:1,sv:rnd(.85,1.15),lbl:0,want:null,shake:0}}
-function rebuild(){ents=S.fishes.map(mkEnt)}
+function rebuild(){ents=inTank(tank).map(mkEnt)}
 function pickTarget(e){const tt=e.sp.kind==='turtle',lo=tt?H*.36:topY()+14,hi=FLOOR+(tt?26:4);e.tx=rnd(40,W-40);e.ty=rnd(lo,Math.max(lo+20,hi));e.tm=rnd(2.5,7)}
-function eat(e){const g=e.sp.r+1;e.full=rnd(25,40);e.fedAt=T;S.coins+=g;float(e.x,e.y-18,'+'+g,'#ffe27a');sfx.coin();if(Math.random()<.3)say('好好吃！',1);
-  if(e.f.g<1){e.f.g=Math.min(1,e.f.g+.1);if(e.f.g>=1){float(e.x,e.y-44,'長大了！','#aef5c0',2.2);sfx.chime();say(e.sp.name+'長大了！好棒喔！')}}updHud();save()}
+function eat(e){const g=tank?1:e.sp.r+1;e.full=tank?rnd(8,14):rnd(25,40);e.fedAt=T;S.coins+=g;float(e.x,e.y-18,'+'+g,'#ffe27a');sfx.coin();if(Math.random()<.3)say('好好吃！',1);
+  if(e.f.g<1){e.f.g=Math.min(1,e.f.g+.1);if(e.f.g>=1){float(e.x,e.y-44,'長大了！','#aef5c0',2.2);sfx.chime();say(e.sp.name+'長大了！好棒喔！')}}if(tank)addLove(e);updHud();save()}
 function updateEnts(dt){
   for(const e of ents){
     e.tm-=dt;e.full-=dt;e.lbl-=dt;e.shake-=dt;const L=sizeOf(e);let target=null;
     if(e.full<=0&&foods.length){let bd=1e9;for(const f of foods){const d=Math.hypot(f.x-e.x,f.y-e.y);if(d<bd){bd=d;target=f}}}
     let tx=e.tx,ty=e.ty,sp=e.sp.spd*SCALE*.8*e.sv;
     if(target){tx=target.x;ty=target.y;sp*=2.2;if(Math.hypot(tx-e.x,ty-e.y)<L*.42+6){foods.splice(foods.indexOf(target),1);eat(e)}}
+    else if(e.mate>0){const n=nestPos();tx=n.x+e.side*L*.55;ty=n.y-60*n.k;sp*=1.8;e.mate-=dt}
     else if(e.tm<=0||Math.hypot(tx-e.x,ty-e.y)<14)pickTarget(e);
     const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;let vx=dx/d*sp,vy=dy/d*sp*.7;
     for(const o of ents){if(o===e)continue;const ox=e.x-o.x,oy=(e.y-o.y)*1.4,od=Math.hypot(ox,oy),md=(L+sizeOf(o))*.42;if(od<md&&od>.01){const q=sp*.6*(1-od/md);vx+=ox/od*q;vy+=oy/od*q}}
@@ -32,14 +33,38 @@ function updateEnts(dt){
     e.sw=.4+Math.min(1.2,mv)*.7;e.ph+=dt*(.5+Math.min(2,mv))}
   for(const f of foods){f.y=Math.min(FLOOR+22+f.k*20,f.y+26*dt);f.x+=Math.sin(T*2+f.k*9)*5*dt;f.age+=dt}foods=foods.filter(f=>f.age<30);
   airT-=dt;if(airT<=0){airT=rnd(.18,.5);if(Math.random()<.2)sfx.bubble(.25);bubbles.push({x:W*.93+rnd(-3,3),y:FLOOR+20,r:rnd(1.4,4.2),v:rnd(40,80),ph:rnd(0,9)})}
-  if(S.decor.includes('chest')){chestT-=dt;if(chestT<=0){chestT=rnd(2.5,5.5);for(let i=0;i<4;i++)bubbles.push({x:decorX('chest')+rnd(-8,8),y:FLOOR+(H-FLOOR)*.34-40,r:rnd(1.4,3.6),v:rnd(35,70),ph:rnd(0,9)});sfx.bubble(.5)}}
-  breedT-=dt;if(breedT<=0){breedT=rnd(45,75);if(!FG.on)tryBreed()}}
+  if(!tank&&S.decor.includes('chest')){chestT-=dt;if(chestT<=0){chestT=rnd(2.5,5.5);for(let i=0;i<4;i++)bubbles.push({x:decorX('chest')+rnd(-8,8),y:FLOOR+(H-FLOOR)*.34-40,r:rnd(1.4,3.6),v:rnd(35,70),ph:rnd(0,9)});sfx.bubble(.5)}}
+  breedT-=dt;if(breedT<=0){breedT=rnd(45,75);if(!FG.on&&!tank)tryBreed()}
+  if(tank)updateNursery(dt)}
 let airT=0,breedT=40,chestT=2;
 function updateCommon(dt,y0){for(const b of bubbles){b.y-=b.v*dt;b.x+=Math.sin(T*3+b.ph)*10*dt}bubbles=bubbles.filter(b=>b.y>y0+4);
   for(const s of snow){s.y-=s.v*dt*.5;if(s.y<y0){s.y=H;s.x=rnd(0,W)}}for(const f of floats){f.t-=dt;f.y-=24*dt}floats=floats.filter(f=>f.t>0)}
 function tryBreed(){const by={};for(const e of ents)if(!e.guest&&e.f.g>=1&&T-e.fedAt<120)(by[e.sp.id]=by[e.sp.id]||[]).push(e);
-  const ids=Object.keys(by).filter(k=>by[k].length>=2);if(!ids.length||S.fishes.length>=S.cap)return;const id=pickOf(ids),sp=BYID[id];if(Math.random()>[.7,.55,.4,.25,.12][sp.r])return;
+  const ids=Object.keys(by).filter(k=>by[k].length>=2);if(!ids.length||inTank(0).length>=S.cap)return;const id=pickOf(ids),sp=BYID[id];if(Math.random()>[.7,.55,.4,.25,.12][sp.r])return;
   const p=by[id][0],nf={id,g:.25},n=mkEnt(nf);S.fishes.push(nf);n.x=p.x;n.y=p.y;ents.push(n);float(p.x,p.y-30,'寶寶誕生！','#ffb8d0',2.6);toast(sp.name+'生了小寶寶！');sfx.chime();say(sp.name+'生寶寶了！好可愛！');updHud();save()}
+// ================= 寶寶魚缸 =================
+const LOVE=[4,5,6,8,10],HATCH=20000;let nurseT=0,mating=null;
+const adults=id=>ents.filter(e=>!e.guest&&e.sp.id===id&&e.f.g>=1);
+const nurseRoom=()=>S.cap2-inTank(1).length-S.eggs.reduce((a,e)=>a+e.n,0);
+function addLove(e){const id=e.sp.id;if(e.f.g<1||adults(id).length<2)return;const need=LOVE[e.sp.r],v=Math.min(need,(S.love[id]||0)+1);S.love[id]=v;for(let i=0;i<3;i++)bubbles.push({x:e.x+rnd(-12,12),y:e.y-14,r:rnd(5,8),v:rnd(30,55),ph:rnd(0,9),h:1});if(v>=need){sfx.chime();say(e.sp.name+'的愛心集滿了！要下蛋囉！')}}
+function updateNursery(dt){
+  if(mating&&(mating.t-=dt)<=0){const{id,a,b}=mating;mating=null;a.mate=b.mate=0;if(ents.includes(a)&&ents.includes(b)&&nurseRoom()>0){const r=BYID[id].r,n=Math.min(nurseRoom(),r>=3?1:1+(Math.random()*3|0));S.love[id]=0;S.eggs.push({id,n,at:Date.now()+HATCH});save();sfx.catch(1);toast('下蛋了！等一下就會孵出來');say('哇，有'+n+'顆蛋！我們一起等寶寶出來！')}}
+  nurseT-=dt;if(nurseT>0)return;nurseT=.5;const now=Date.now();
+  for(const g of S.eggs.filter(g=>now>=g.at)){S.eggs.splice(S.eggs.indexOf(g),1);const sp=BYID[g.id],p=nestPos();for(let i=0;i<g.n;i++){const nf={id:g.id,g:.2,t:1},e=mkEnt(nf);S.fishes.push(nf);e.x=p.x+rnd(-30,30);e.y=p.y-34*p.k;ents.push(e)}for(let i=0;i<10;i++)bubbles.push({x:p.x+rnd(-40,40),y:p.y-20,r:rnd(3,8),v:rnd(40,90),ph:rnd(0,9),h:i%2});save();updHud();sfx.catch(2);float(p.x,p.y-90*p.k,'寶寶出生了！','#fff',2.8);say(sp.name+'寶寶出生了！有'+g.n+'隻，好可愛！快餵牠們吃飯！')}
+  if(!mating&&!FG.on&&S.eggs.length<3)for(const id in S.love){if(!BYID[id]||S.love[id]<LOVE[BYID[id].r])continue;const p=adults(id);if(p.length<2)continue;if(nurseRoom()<=0)break;const[a,b]=p;a.side=-1;b.side=1;a.mate=b.mate=5;mating={id,a,b,t:3.5};break}
+  updHint()}
+function updHint(){if(!tank)return;const l=inTank(1),by={},ad={};for(const f of l){by[f.id]=(by[f.id]||0)+1;if(f.g>=1)ad[f.id]=(ad[f.id]||0)+1}const two=o=>Object.values(o).some(n=>n>1);
+  $('nHint').textContent=S.eggs.length?'蛋在貝殼裡，再等一下下':nurseRoom()<=0?'住滿了，請幾條魚搬回大魚缸':two(ad)?'餵飽一樣的兩條魚，愛心集滿就會下蛋':two(by)?'牠們還小，多餵幾次就會長大':l.length?'還要再一條一樣的魚來作伴':'按「選魚」，請兩條一樣的魚住進來'}
+function setTank(t,quiet){if(t===tank)return;tank=t;mating=null;foods=[];bubbles=[];floats=[];document.body.classList.toggle('nurse',!!t);$('tab0').setAttribute('aria-pressed',!t);$('tab1').setAttribute('aria-pressed',!!t);buildTank();rebuild();updHud();updHint();if(!quiet)say(t?'這裡是寶寶魚缸！請兩條一樣的大魚住進來，餵飽牠們，就會生小魚喔！':'這裡是大魚缸！')}
+function openMove(){const g=$('moveGrid');g.innerHTML='';const n={};for(const f of S.fishes)n[f.id]=(n[f.id]||0)+1;const list=[...S.fishes].sort((a,b)=>(n[b.id]>1)-(n[a.id]>1)||SP.indexOf(BYID[a.id])-SP.indexOf(BYID[b.id])||b.g-a.g);
+  const info=()=>$('moveN').textContent=inTank(1).length+' / '+S.cap2;const my=++openMove.id,cells=[];
+  for(const f of list){const sp=BYID[f.id],d=document.createElement('button');d.className='cell';d.innerHTML=`<span class="pic"></span><b>${sp.name}</b><small>${f.g>=1?(n[f.id]>1?'可以配對':'只有一條'):'還是寶寶'}</small>`;const up=()=>{d.classList.toggle('sel',!!f.t);d.setAttribute('aria-pressed',!!f.t)};up();
+    d.onclick=()=>{if(!f.t&&nurseRoom()<=0){toast('寶寶魚缸住滿了');say('寶寶魚缸住滿了喔');return}if(f.t&&inTank(0).length>=S.cap){toast('大魚缸住滿了，可以到商店變大');say('大魚缸住滿了喔');return}if(f.t)delete f.t;else f.t=1;save();sfx.click();up();info();rebuild();updHud();updHint();say(f.t?sp.name+'搬進來囉！':sp.name+'回大魚缸了！')};g.appendChild(d);cells.push([d,sp])}
+  info();openM('mMove');say('誰要住進寶寶魚缸呢？選兩條一樣的魚喔！');let i=0;(function step(){if(my!==openMove.id||i>=cells.length)return;const[d,sp]=cells[i++];d.firstChild.appendChild(thumb(sp,96,72));requestAnimationFrame(step)})()}
+openMove.id=0;
+function drawNest(){const p=nestPos();let i=0;const tot=S.eggs.reduce((a,e)=>a+e.n,0);for(const g of S.eggs){const pr=clamp(1-(g.at-Date.now())/HATCH,0,1);for(let k=0;k<g.n;k++,i++)drawEgg(p.x+(i-(tot-1)/2)*Math.min(27,120/tot)*p.k,p.y-(12+(i%2)*7)*p.k,15*p.k,BYID[g.id],pr,i*2)}}
+function drawLove(){const seen={};for(const e of ents){const id=e.sp.id;if(seen[id]||e.guest||e.f.g<1||adults(id).length<2)continue;seen[id]=1;const need=LOVE[e.sp.r],v=S.love[id]||0,s=13,w=need*s+14,x=clamp(e.x,w/2+6,W-w/2-6),y=Math.max(168,e.y-sizeOf(e)*.32-20);if(e.lbl>0)continue;cx.fillStyle='rgba(255,255,255,.88)';rr(cx,x-w/2,y-11,w,22,11);cx.fill();for(let i=0;i<need;i++)heart(cx,x-w/2+7+s*(i+.5),y+1,8,i<v?'#ff5f86':'#d9b8c5')}}
+
 function sayFact(sp,e){say('我是'+sp.name+'。'+(e&&e.f.g<1?'我還是寶寶，要多吃東西長大喔！':sp.fact))}
 
 // ================= 釣魚 =================
@@ -72,7 +97,7 @@ function pullLine(){
   updFish()}
 function finishCatch(){
   const sp=F.sp,isNew=!S.found[sp.id];F.st='idle';splash(F.lx,FS);S.found[sp.id]=(S.found[sp.id]||0)+1;gainLuck(sp);let msg;
-  if(S.fishes.length>=S.cap){const v=VALUE[sp.r];S.coins+=v;msg=`魚缸住滿了，換成 ${v} 枚金幣（到商店可以把魚缸變大）`}
+  if(inTank(0).length>=S.cap){const v=VALUE[sp.r];S.coins+=v;msg=`魚缸住滿了，換成 ${v} 枚金幣（到商店可以把魚缸變大）`}
   else{const nf={id:sp.id,g:.5};S.fishes.push(nf);ents.push(mkEnt(nf));msg='已經住進你的魚缸，餵飽就會長大'}
   save();updHud();sfx.catch(sp.r);showCatch(sp,msg,isNew);
   say('哇！你釣到'+sp.name+'！'+(isNew?'這是新朋友喔！':'')+['','好棒！','好厲害！','太厲害了！這很稀有！','天啊！是傳說中的魚！'][sp.r]+sp.fact)}
@@ -90,7 +115,7 @@ function updateSea(dt){updateFishing(dt);for(const w of wilds){w.x+=w.d*w.v*dt;w
   for(const d of drops){d.vy+=430*dt;d.x+=d.vx*dt;d.y+=d.vy*dt}drops=drops.filter(d=>!(d.vy>0&&d.y>FS+2));
   airT-=dt;if(airT<=0){airT=rnd(.5,1.4);bubbles.push({x:rnd(0,W),y:FLOOR+10,r:rnd(1.4,4),v:rnd(35,70),ph:rnd(0,9)})}}
 function goFishing(on){
-  if(FG.on)return;fishing=on;GST.on=false;F.st='idle';drops=[];bubbles=[];floats=[];document.body.classList.toggle('sea',on);
+  if(FG.on)return;if(on)setTank(0,1);fishing=on;GST.on=false;F.st='idle';drops=[];bubbles=[];floats=[];document.body.classList.toggle('sea',on);
   if(on){rollEnv();buildSea();initWilds();$('env').textContent=TOD[ENV.tod].name+' · '+WXN[ENV.wx].name;say('到海邊釣魚囉！現在是'+TOD[ENV.tod].name+'，'+WXN[ENV.wx].name+'。'+envTip()+'手指往下滑，把釣線放下去！')}
   else{seaBG=null;say('回到我的水族箱！')}
   updFish();updHud()}
@@ -158,15 +183,15 @@ cv.addEventListener('pointercancel',()=>{GST.on=false;FG.drag=null});
 // ================= 繪圖 =================
 function drawEnt(e){const L=sizeOf(e),x=e.x+(e.shake>0?Math.sin(T*50)*5:0);drawSp(cx,e.sp,x,e.y,L,{flip:Math.abs(e.flip)<.12?.12*Math.sign(e.flip||1):e.flip,ang:e.ang,t:e.ph,sw:e.sw})}
 function renderTank(){
-  cx.drawImage(tankBG,0,0,W,H);drawRays(0,.2);for(const p of plants)if(!p.front)drawPlant(p);
-  for(const d of DECOR)if(d.w&&S.decor.includes(d.id))placeDecor(cx,d);
+  cx.drawImage(tankBG,0,0,W,H);drawRays(0,tank?.13:.2);for(const p of plants)if(!p.front)drawPlant(p);
+  if(tank)drawNest();else for(const d of DECOR)if(d.w&&S.decor.includes(d.id))placeDecor(cx,d);
   drawCaustic(FLOOR-6,H,.2,.4);drawSnow(0);
   for(const f of foods){cx.fillStyle='#8a4a1e';cx.beginPath();cx.arc(f.x,f.y,3.4,0,7);cx.fill();cx.fillStyle='#e8a55a';cx.beginPath();cx.arc(f.x-.8,f.y-.9,2,0,7);cx.fill()}
-  ents.sort((a,b)=>a.z-b.z);for(const e of ents)drawEnt(e);for(const b of bubbles)drawBubble(b);for(const p of plants)if(p.front)drawPlant(p);
+  ents.sort((a,b)=>a.z-b.z);for(const e of ents)drawEnt(e);for(const b of bubbles)b.h?heart(cx,b.x,b.y,b.r*1.6,'#ff6f93'):drawBubble(b);for(const p of plants)if(p.front)drawPlant(p);
   // 水面
   cx.fillStyle='rgba(255,255,255,.5)';cx.beginPath();cx.moveTo(0,0);for(let x=0;x<=W+10;x+=10)cx.lineTo(x,SURF+Math.sin(x*.03+T*1.4)*2.4+Math.sin(x*.071-T)*1.4);cx.lineTo(W,0);cx.fill();
   for(const e of ents)if(e.lbl>0){const s=e.sp.name+(e.f.g<1?'寶寶':''),y=Math.max(100,e.y-sizeOf(e)*.34-20);cx.font=`18px ${FONT}`;const w=cx.measureText(s).width+28,x=clamp(e.x,w/2+8,W-w/2-8);cx.fillStyle='#fbfff8';rr(cx,x-w/2,y-20,w,e.f.g<1?42:32,14);cx.fill();cx.fillStyle='#123a46';cx.textAlign='center';cx.fillText(s,x,y+2);if(e.f.g<1){cx.fillStyle='#d5e6dc';rr(cx,x-w/2+12,y+9,w-24,6,3);cx.fill();cx.fillStyle='#36c27a';rr(cx,x-w/2+12,y+9,Math.max(6,(w-24)*e.f.g),6,3);cx.fill()}}
-  if(FG.on)drawFeed()}
+  if(FG.on)drawFeed();else if(tank)drawLove()}
 function wave(off,col,a,amp,h){cx.fillStyle=lin(cx,0,FS,0,FS+h,[[0,rgba(col,a)],[1,rgba(col,0)]]);cx.beginPath();cx.moveTo(0,FS+h);for(let x=0;x<=W+8;x+=8)cx.lineTo(x,FS+off+Math.sin(x*.026+T*1.5+off)*amp+Math.sin(x*.06-T*1.1)*amp*.4);cx.lineTo(W,FS+h);cx.fill()}
 function drawHand(x,y,up){const u=(T*.9)%1,off=(up?-1:1)*u*90,a=Math.sin(u*Math.PI);cx.save();cx.globalAlpha=a;cx.translate(x,y+(up?45:-45));cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=14;cx.lineCap='round';cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,off);cx.stroke();cx.fillStyle='#fff';cx.beginPath();cx.arc(0,off,17,0,7);cx.fill();cx.fillStyle='#ff6f52';cx.beginPath();const s=up?-1:1;cx.moveTo(-8,off-4*s);cx.lineTo(8,off-4*s);cx.lineTo(0,off+8*s);cx.fill();cx.restore()}
 function renderSea(){
@@ -203,7 +228,7 @@ function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0,dt=Math.
   for(const f of floats){cx.globalAlpha=clamp(f.t/f.t0*2,0,1);txt(f.s,clamp(f.x,50,W-50),f.y,22,f.col,4)}cx.globalAlpha=1}
 
 // ================= 介面 =================
-function updHud(){$('coins').textContent=S.coins;$('count').textContent=S.fishes.length+' / '+S.cap}
+function updHud(){$('coins').textContent=S.coins;$('count').textContent=inTank(tank).length+' / '+(tank?S.cap2:S.cap)}
 function openM(id){closeM();$(id).classList.add('show')}
 function closeM(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show'));showCatch.id++}
 function thumb(sp,w,h,dark){const c=document.createElement('canvas'),k=Math.min(2,devicePixelRatio||1)*1.2;c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.scale(k,k);drawFit(x,sp,w/2,h/2,w*.9,h*.86,{t:1,sw:0,noglow:1});if(dark){x.globalCompositeOperation='source-in';x.fillStyle='#9fbfc0';x.fillRect(0,0,w,h)}return c}
@@ -220,7 +245,7 @@ function openDex(){const g=$('dexGrid');g.innerHTML='';let n=0;const cells=SP.ma
   const my=++openDex.id;let i=0;(function step(){if(my!==openDex.id||i>=cells.length)return;const[d,sp,k]=cells[i++];d.firstChild.appendChild(thumb(sp,96,72,!k));requestAnimationFrame(step)})()}
 openDex.id=0;
 function decorThumb(id){const c=document.createElement('canvas');c.width=c.height=112;const x=c.getContext('2d');if(id==='plant'){const s=sprite(56,56,PLANT.rotala(rng(3),'#4a9a3a','#e8506a'));x.drawImage(s.cv,0,0,112,112)}else{const d=DECOR.find(q=>q.id===id),a=decorArt(id,2),k=106/Math.max(d.w,d.h);x.drawImage(a,56-d.w*k/2,108-d.h*k,d.w*k,d.h*k)}return c}
-function shopRender(){const it=[{n:'好餌',d:'5 個，稀有魚比較愛吃',p:60,ic:'i-bait',c:'#5cb848',f:()=>S.bait.good+=5},{n:'極品餌',d:'5 個，傳說魚也會來',p:250,ic:'i-bait',c:'#e08a00',f:()=>S.bait.top+=5},{n:'魚缸變大',d:`能住 ${S.cap} 條，變成 ${S.cap+4} 條`,p:100+(S.cap-8)*25,ic:'i-grow',c:'#1fa89c',f:()=>S.cap+=4}];
+function shopRender(){const it=[{n:'好餌',d:'5 個，稀有魚比較愛吃',p:60,ic:'i-bait',c:'#5cb848',f:()=>S.bait.good+=5},{n:'極品餌',d:'5 個，傳說魚也會來',p:250,ic:'i-bait',c:'#e08a00',f:()=>S.bait.top+=5},{n:'大魚缸變大',d:`能住 ${S.cap} 條，變成 ${S.cap+4} 條`,p:100+(S.cap-8)*25,ic:'i-grow',c:'#1fa89c',f:()=>S.cap+=4},{n:'寶寶魚缸變大',d:`能住 ${S.cap2} 條，變成 ${S.cap2+2} 條`,p:100+(S.cap2-6)*25,ic:'i-heart',c:'#e85a80',f:()=>S.cap2+=2}];
   DECOR.forEach(d=>it.push({n:d.name,d:d.d,p:d.p,own:S.decor.includes(d.id),id:d.id,f:()=>{S.decor.push(d.id);buildTank()}}));$('shopCoin').textContent=S.coins;const l=$('shopList');l.innerHTML='';
   for(const q of it){const d=document.createElement('div');d.className='item';const p=document.createElement('span');p.className='pic';if(q.id)p.appendChild(decorThumb(q.id));else p.innerHTML=`<svg style="color:${q.c}"><use href="#${q.ic}"/></svg>`;d.appendChild(p);d.insertAdjacentHTML('beforeend',`<div><b>${q.n}</b><small>${q.d}</small></div>`);const b=document.createElement('button');b.className='buy';b.innerHTML=q.own?'已擁有':`<svg><use href="#i-coin"/></svg>${q.p}`;b.disabled=q.own;b.classList.toggle('poor',!q.own&&S.coins<q.p);
     b.onclick=()=>{if(S.coins<q.p){toast('金幣還差 '+(q.p-S.coins)+' 枚，餵魚可以賺金幣');say('金幣不夠喔，餵小魚可以賺金幣！');return}S.coins-=q.p;q.f();save();sfx.coin();say('買好了！謝謝你！');updHud();updFish();shopRender()};d.appendChild(b);l.appendChild(d)}}
@@ -233,11 +258,12 @@ $('bDex').onclick=()=>{sfx.click();openDex()};
 $('bFish').onclick=()=>{sfx.click();goFishing(true)};$('bHome').onclick=()=>{sfx.click();goFishing(false)};
 $('bShop').onclick=()=>{sfx.click();shopRender();openM('mShop');say('這裡可以買魚餌和裝飾喔！')};
 $('bSet').onclick=()=>{updSet();openM('mSet')};
+$('tab0').onclick=()=>{sfx.click();setTank(0)};$('tab1').onclick=()=>{sfx.click();setTank(1)};$('bMove').onclick=()=>{sfx.click();openMove()};
 $('bStop').onclick=()=>endFeed(true);$('gFeed').onclick=$('fAgain').onclick=startFeed;$('gMem').onclick=()=>{memStart();openM('mMem');say('翻開兩張牌，找出一樣的小魚！')};$('mAgain').onclick=memStart;
 $('swSound').onclick=()=>setMute(!S.mute);$('swVoice').onclick=()=>{S.voiceOff=!S.voiceOff;save();updSet();if(S.voiceOff)Voice.stop();else say('語音開啟囉！')};
 document.querySelectorAll('.bait').forEach(b=>b.onclick=()=>{if(F.st!=='idle')return;const k=b.dataset.b;if(k!=='normal'&&S.bait[k]<=0){toast(BAITS[k].name+'用完了，可以到商店買');say(BAITS[k].name+'用完了');return}S.sel=k;save();sfx.click();updFish();say(BAITS[k].name)});
 document.addEventListener('pointerdown',()=>{auInit();if(Voice.acted)return;Voice.acted=true;setTimeout(()=>say('歡迎來到釣手水族箱！點一點水裡，餵小魚吃飯。按釣魚，可以釣到新朋友喔！',1),500)},{passive:true});
-const TIPS=['小朋友，點一點水裡，可以餵小魚吃飯喔！','按釣魚，可以釣到新的朋友！','吃飽的小魚會長大喔！','集滿十顆幸運星，就會遇到很稀有的魚喔！','點一點小魚，聽聽牠在說什麼！'];
+const TIPS=['小朋友，點一點水裡，可以餵小魚吃飯喔！','按釣魚，可以釣到新的朋友！','吃飽的小魚會長大喔！','集滿十顆幸運星，就會遇到很稀有的魚喔！','點一點小魚，聽聽牠在說什麼！','寶寶魚缸裡，可以讓小魚生寶寶喔！'];
 setInterval(()=>{if(!fishing&&!FG.on&&!modalOpen())say(pickOf(TIPS),1)},60000);
 addEventListener('resize',()=>{resize();if(fishing){initWilds();if(F.st!=='idle'){F.st='idle';updFish()}}});
 resize();rebuild();updHud();updFish();updSet();

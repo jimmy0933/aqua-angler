@@ -1,9 +1,12 @@
 // ================= 存檔、語音 =================
 const KEY='aquaangler.v1';
 let S;
-function fresh(){return{coins:0,cap:8,fishes:[{id:'goldfish',g:.5}],found:{goldfish:1},bait:{good:0,top:0},sel:'normal',decor:[],mute:false,voiceOff:false,luck:0,luckN:0}}
+function fresh(){return{coins:0,cap:8,fishes:[{id:'goldfish',g:.5}],found:{goldfish:1},bait:{good:0,top:0},sel:'normal',decor:[],mute:false,voiceOff:false,luck:0,luckN:0,cap2:6,love:{},eggs:[]}}
+// 目前看的魚缸：0 大魚缸、1 寶寶魚缸。住在寶寶魚缸的魚有 t:1
+let tank=0;
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
-  S={...fresh(),...S};S.fishes=S.fishes.map(f=>typeof f==='string'?{id:f,g:1}:f).filter(f=>BYID[f.id])}
+  S={...fresh(),...S};S.fishes=S.fishes.map(f=>typeof f==='string'?{id:f,g:1}:f).filter(f=>BYID[f.id]);S.eggs=S.eggs.filter(e=>BYID[e.id])}
+const inTank=t=>S.fishes.filter(f=>(f.t?1:0)===t);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 load();
 // Android 的 WebView 沒有 speechSynthesis，手機上走原生 TextToSpeech 外掛；瀏覽器則用 Web Speech
