@@ -7,16 +7,18 @@ function float(x,y,s,col='#fff',t=1.4){floats.push({x,y,s,col,t,t0:t})}
 
 // ================= 魚缸行為 =================
 const adultPx=sp=>(34+sp.len*1.7)*(sp.kind==='turtle'?1.12:1);
-const sizeOf=e=>adultPx(e.sp)*SCALE*e.sc*(.5+.5*e.f.g)*(.8+.34*e.z);
+// 剛出生約成魚的 28%，釣到的幼魚約 55%，吃飽到 g=1 才是成魚大小
+const growK=g=>.1+.9*g;
+const sizeOf=e=>Math.max(17,adultPx(e.sp)*SCALE*e.sc*growK(e.vg)*(.8+.34*e.z));
 const topY=()=>FG.on?150:tank?172:120;
-function mkEnt(f){const sp=BYID[f.id],d=Math.random()<.5?-1:1;return{f,sp,x:rnd(50,W-50),y:rnd(110,Math.max(140,FLOOR-40)),z:Math.random(),vx:0,vy:0,flip:d,dirT:d,ang:0,tx:0,ty:0,tm:0,full:0,fedAt:-999,ph:rnd(0,9),sc:rnd(.94,1.1),sw:1,sv:rnd(.85,1.15),lbl:0,want:null,shake:0}}
+function mkEnt(f){const sp=BYID[f.id],d=Math.random()<.5?-1:1;return{f,sp,vg:f.g,x:rnd(50,W-50),y:rnd(110,Math.max(140,FLOOR-40)),z:Math.random(),vx:0,vy:0,flip:d,dirT:d,ang:0,tx:0,ty:0,tm:0,full:0,fedAt:-999,ph:rnd(0,9),sc:rnd(.94,1.1),sw:1,sv:rnd(.85,1.15),lbl:0,want:null,shake:0}}
 function rebuild(){ents=inTank(tank).map(mkEnt)}
 function pickTarget(e){const tt=e.sp.kind==='turtle',lo=tt?H*.36:topY()+14,hi=FLOOR+(tt?26:4);e.tx=rnd(40,W-40);e.ty=rnd(lo,Math.max(lo+20,hi));e.tm=rnd(2.5,7)}
 function eat(e){const g=tank?1:e.sp.r+1;e.full=tank?rnd(8,14):rnd(25,40);e.fedAt=T;S.coins+=g;float(e.x,e.y-18,'+'+g,'#ffe27a');sfx.coin();if(Math.random()<.3)say('好好吃！',1);
   if(e.f.g<1){e.f.g=Math.min(1,e.f.g+.1);if(e.f.g>=1){float(e.x,e.y-44,'長大了！','#aef5c0',2.2);sfx.chime();say(e.sp.name+'長大了！好棒喔！')}}if(tank)addLove(e);updHud();save()}
 function updateEnts(dt){
   for(const e of ents){
-    e.tm-=dt;e.full-=dt;e.lbl-=dt;e.shake-=dt;const L=sizeOf(e);let target=null;
+    e.tm-=dt;e.full-=dt;e.lbl-=dt;e.shake-=dt;e.vg+=(e.f.g-e.vg)*Math.min(1,dt*2.5);const L=sizeOf(e);let target=null;
     if(e.full<=0&&foods.length){let bd=1e9;for(const f of foods){const d=Math.hypot(f.x-e.x,f.y-e.y);if(d<bd){bd=d;target=f}}}
     let tx=e.tx,ty=e.ty,sp=e.sp.spd*SCALE*.8*e.sv;
     if(target){tx=target.x;ty=target.y;sp*=2.2;if(Math.hypot(tx-e.x,ty-e.y)<L*.42+6){foods.splice(foods.indexOf(target),1);eat(e)}}
@@ -59,8 +61,8 @@ function setTank(t,quiet){if(t===tank)return;tank=t;mating=null;foods=[];bubbles
 function openMove(){const g=$('moveGrid');g.innerHTML='';const n={};for(const f of S.fishes)n[f.id]=(n[f.id]||0)+1;const list=[...S.fishes].sort((a,b)=>(n[b.id]>1)-(n[a.id]>1)||SP.indexOf(BYID[a.id])-SP.indexOf(BYID[b.id])||b.g-a.g);
   const info=()=>$('moveN').textContent=inTank(1).length+' / '+S.cap2;const my=++openMove.id,cells=[];
   for(const f of list){const sp=BYID[f.id],d=document.createElement('button');d.className='cell';d.innerHTML=`<span class="pic"></span><b>${sp.name}</b><small>${f.g>=1?(n[f.id]>1?'可以配對':'只有一條'):'還是寶寶'}</small>`;const up=()=>{d.classList.toggle('sel',!!f.t);d.setAttribute('aria-pressed',!!f.t)};up();
-    d.onclick=()=>{if(!f.t&&nurseRoom()<=0){toast('寶寶魚缸住滿了');say('寶寶魚缸住滿了喔');return}if(f.t&&inTank(0).length>=S.cap){toast('大魚缸住滿了，可以到商店變大');say('大魚缸住滿了喔');return}if(f.t)delete f.t;else f.t=1;save();sfx.click();up();info();rebuild();updHud();updHint();say(f.t?sp.name+'搬進來囉！':sp.name+'回大魚缸了！')};g.appendChild(d);cells.push([d,sp])}
-  info();openM('mMove');say('誰要住進寶寶魚缸呢？選兩條一樣的魚喔！');let i=0;(function step(){if(my!==openMove.id||i>=cells.length)return;const[d,sp]=cells[i++];d.firstChild.appendChild(thumb(sp,96,72));requestAnimationFrame(step)})()}
+    d.onclick=()=>{if(!f.t&&nurseRoom()<=0){toast('寶寶魚缸住滿了');say('寶寶魚缸住滿了喔');return}if(f.t&&inTank(0).length>=S.cap){toast('大魚缸住滿了，可以到商店變大');say('大魚缸住滿了喔');return}if(f.t)delete f.t;else f.t=1;save();sfx.click();up();info();rebuild();updHud();updHint();say(f.t?sp.name+'搬進來囉！':sp.name+'回大魚缸了！')};g.appendChild(d);cells.push([d,sp,f.g])}
+  info();openM('mMove');say('誰要住進寶寶魚缸呢？選兩條一樣的魚喔！');let i=0;(function step(){if(my!==openMove.id||i>=cells.length)return;const[d,sp,gr]=cells[i++];d.firstChild.appendChild(thumb(sp,96,72,0,Math.max(.4,growK(gr))));requestAnimationFrame(step)})()}
 openMove.id=0;
 function drawNest(){const p=nestPos();let i=0;const tot=S.eggs.reduce((a,e)=>a+e.n,0);for(const g of S.eggs){const pr=clamp(1-(g.at-Date.now())/HATCH,0,1);for(let k=0;k<g.n;k++,i++)drawEgg(p.x+(i-(tot-1)/2)*Math.min(27,120/tot)*p.k,p.y-(12+(i%2)*7)*p.k,15*p.k,BYID[g.id],pr,i*2)}}
 function drawLove(){const seen={};for(const e of ents){const id=e.sp.id;if(seen[id]||e.guest||e.f.g<1||adults(id).length<2)continue;seen[id]=1;const need=LOVE[e.sp.r],v=S.love[id]||0,s=13,w=need*s+14,x=clamp(e.x,w/2+6,W-w/2-6),y=Math.max(168,e.y-sizeOf(e)*.32-20);if(e.lbl>0)continue;cx.fillStyle='rgba(255,255,255,.88)';rr(cx,x-w/2,y-11,w,22,11);cx.fill();for(let i=0;i<need;i++)heart(cx,x-w/2+7+s*(i+.5),y+1,8,i<v?'#ff5f86':'#d9b8c5')}}
@@ -231,7 +233,7 @@ function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000||0,dt=Math.
 function updHud(){$('coins').textContent=S.coins;$('count').textContent=inTank(tank).length+' / '+(tank?S.cap2:S.cap)}
 function openM(id){closeM();$(id).classList.add('show')}
 function closeM(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show'));showCatch.id++}
-function thumb(sp,w,h,dark){const c=document.createElement('canvas'),k=Math.min(2,devicePixelRatio||1)*1.2;c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.scale(k,k);drawFit(x,sp,w/2,h/2,w*.9,h*.86,{t:1,sw:0,noglow:1});if(dark){x.globalCompositeOperation='source-in';x.fillStyle='#9fbfc0';x.fillRect(0,0,w,h)}return c}
+function thumb(sp,w,h,dark,z=1){const c=document.createElement('canvas'),k=Math.min(2,devicePixelRatio||1)*1.2;c.width=w*k;c.height=h*k;const x=c.getContext('2d');x.scale(k,k);drawFit(x,sp,w/2,h/2,w*.9*z,h*.86*z,{t:1,sw:0,noglow:1});if(dark){x.globalCompositeOperation='source-in';x.fillStyle='#9fbfc0';x.fillRect(0,0,w,h)}return c}
 const RC=['#5f8f96','#2f9e5f','#2f78d6','#8a4fd8','#e08a00'];
 function showCatch(sp,msg,isNew){openM('mCatch');$('cNew').hidden=!isNew;$('cRank').textContent=RN[sp.r];$('cRank').style.background=RC[sp.r];$('cName').textContent=sp.name;$('cFact').textContent=sp.fact;$('cMsg').textContent=msg;
   const q=$('cCv'),k=Math.min(2,devicePixelRatio||1);q.width=320*k;q.height=210*k;const c=q.getContext('2d'),my=++showCatch.id,t0=performance.now();
