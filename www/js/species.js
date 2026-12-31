@@ -15,6 +15,9 @@ const SP=[
  {id:'loach',name:'泥鰍',r:0,len:17,spd:38,art:{t:'loach',c:['#5e4a24','#a88c4c','#f0dfae'],f:['#a08648','#dcc88e'],pat:'loach'}},
  {id:'tilapia',name:'吳郭魚',r:0,len:20,spd:34,art:{t:'deep',c:['#4e5a62','#98a8ae','#e6ecea'],f:['#6e7c84','#c08a8a'],sc:.06,pat:'tilapia'}},
  {id:'catfish',name:'鯰魚',r:0,len:24,spd:26,art:{t:'catfish',c:['#3f464a','#7b868a','#e4e2d4'],f:['#5a6468','#97a1a3'],pat:'catfish'}},
+ {id:'cory',name:'鼠魚',r:0,len:13,spd:30,art:{t:'cory',c:['#8a7a58','#d2c39c','#fbf4e2'],f:['#cdbd96','#efe6cc'],sc:.06,pat:'cory'}},
+ {id:'rasbora',name:'三角燈魚',r:0,len:11,spd:52,art:{t:'rasbora',c:['#c85a2e','#f59a6a','#ffe2cc'],f:['#ff7a4a','#ffd0b0'],pat:'rasbora'}},
+ {id:'kiss',name:'接吻魚',r:0,len:17,spd:30,art:{t:'kiss',c:['#e88a9a','#ffc4c8','#fff2ee'],f:['#ffb0b8','#ffe0de'],sc:.05}},
  // 少見
  {id:'clown',name:'小丑魚',r:1,len:15,spd:40,art:{t:'clown',c:['#d9480a','#ff7a14','#ffb35c'],f:['#ff8a1e','#ffb04a'],edge:'#1b1210',pat:'clown'}},
  {id:'angel',name:'神仙魚',r:1,len:17,spd:28,art:{t:'angel',c:['#8f8a6a','#e6e3cf','#ffffff'],f:['#d9d6c0','#f7f5ea'],sc:.04,pat:'angel',iris:'#d2432e'}},
@@ -30,6 +33,11 @@ const SP=[
  {id:'flying',name:'飛魚',r:1,len:18,spd:62,art:{t:'flying',c:['#1d4fa8','#6fb0e6','#f4fbff'],f:['#5a94d8','#d8f0ff'],pat:'flying'}},
  {id:'salmon',name:'鮭魚',r:1,len:25,spd:48,art:{t:'salmon',c:['#4a6272','#a9bcc4','#f8f4f0'],f:['#6f828c','#b8c4c8'],sc:.035,pat:'salmon'}},
  {id:'t_map',name:'地圖龜',r:1,kind:'turtle',len:21,spd:18,art:{shell:'#5c6236',seam:'#23260f',skin:'#46522c',mark:'#e8cf62',pat:'map',head:'lines'}},
+ {id:'damsel',name:'藍魔鬼',r:1,len:12,spd:48,art:{t:'platy',c:['#0a2ac0','#1a62ff','#4fb0ff'],f:['#1a50f0','#3f9aff'],tailc:['#ffd21f','#ffe978'],sc:.05}},
+ {id:'gramma',name:'皇家絲絨魚',r:1,len:13,spd:38,art:{t:'clown',c:['#6a18b0','#a035e8','#d07aff'],f:['#a035e8','#ffc040'],tailc:['#ffc81f','#ffe678'],sc:.045,pat:'gramma'}},
+ {id:'geel',name:'花園鰻',r:1,len:22,spd:22,art:{t:'geel',c:['#e8dcc0','#fff8e6','#ffffff'],f:['#ffd9a0','#fff4dc'],pat:'geel'}},
+ {id:'mudskip',name:'彈塗魚',r:1,len:15,spd:34,art:{t:'mudskip',c:['#5a5230','#978a58','#e2d8b0'],f:['#6f86b0','#ffb05a'],pat:'mudskip',iris:'#f0c050'}},
+ {id:'t_paint',name:'錦龜',r:1,kind:'turtle',len:20,spd:18,art:{shell:'#2f3a30',seam:'#0f1610',skin:'#2c3828',mark:'#ffd24a',ear:'#ff5a3a',pat:'paint',head:'lines'}},
  // 稀有
  {id:'puffer',name:'河豚',r:2,len:18,spd:24,art:{t:'puffer',c:['#8f7a1c','#e2c84a','#ffffff'],f:['#e8d272','#fff3bd'],pat:'puffer',iris:'#3fa6a0'}},
  {id:'betta',name:'紅鬥魚',r:2,len:16,spd:30,art:{t:'betta',c:['#5d0a22','#c4163c','#f0506a'],f:['#d11a3f','#6a1690'],sc:.045,iris:'#d9b04a'}},
@@ -44,6 +52,11 @@ const SP=[
  {id:'moorish',name:'角鐮魚',r:2,len:18,spd:30,art:{t:'moorish',c:['#e8e2c8','#fffbe8','#ffffff'],f:['#f4f0dc','#ffffff'],tailc:['#1a1a20','#3a3a44'],pat:'moorish',iris:'#b8743a'}},
  {id:'moray',name:'海鰻',r:2,len:34,spd:24,art:{t:'moray',c:['#8a5a14','#d8a02e','#f6da84'],f:['#a8741e','#e0b858'],pat:'moray',iris:'#f4f0d0'}},
  {id:'t_box',name:'箱龜',r:2,kind:'turtle',len:21,spd:12,art:{shell:'#4a2c14',seam:'#1a0d05',skin:'#7a4a22',mark:'#ffb52e',pat:'box',legs:1,dome:1.35,eye:'#e0402a'}},
+ {id:'flounder',name:'比目魚',r:2,len:23,spd:20,art:{t:'flounder',c:['#8a6a3a','#c09a5e','#dcc08a'],f:['#a5834c','#e0c896'],pat:'flounder',iris:'#e8d080'}},
+ {id:'porcu',name:'刺河豚',r:2,len:20,spd:20,art:{t:'porcu',c:['#a87a34','#e6bf74','#fffaf0'],f:['#e0bc78','#fff0cc'],pat:'porcu',iris:'#7fd8d0'}},
+ {id:'hatchet',name:'斧頭魚',r:2,len:14,spd:40,art:{t:'hatchet',c:['#5a7888','#b8d0da','#ffffff'],f:['#a8c8d6','#eaf8ff'],sc:.045,shine:1,pat:'hatchet'}},
+ {id:'napoleon',name:'蘇眉魚',r:2,len:32,spd:26,art:{t:'napoleon',c:['#0f6a86','#2aa8a8','#8fe0b8'],f:['#1f8fa0','#7fdcc0'],sc:.07,pat:'napoleon',iris:'#ffb04a'}},
+ {id:'t_soft',name:'鱉',r:2,kind:'turtle',len:23,spd:20,art:{shell:'#7a7648',seam:'#5e5a34',skin:'#83805a',mark:'#d8d29a',pat:'soft',dome:.7}},
  // 史詩
  {id:'koi',name:'錦鯉',r:3,len:29,spd:32,art:{t:'carp',c:['#e2dccb','#fbf8f0','#ffffff'],f:['#f6efe2','#ffffff'],sc:.05,pat:'koi',barb:1}},
  {id:'lantern',name:'燈籠魚',r:3,len:22,spd:24,glow:'#6ff5ff',art:{t:'angler',c:['#151234','#3a2f6e','#6a5aa0'],f:['#41357c','#7c6fc0'],pat:'angler',iris:'#9ff6ff'}},
@@ -56,6 +69,10 @@ const SP=[
  {id:'swordfish',name:'旗魚',r:3,len:34,spd:62,art:{t:'swordfish',c:['#0e2a6a','#2f62b8','#eef6ff'],f:['#1a3f96','#3f7ae0'],pat:'swordfish'}},
  {id:'shark',name:'鯊魚',r:3,len:38,spd:40,art:{t:'shark',solid:1,c:['#4a5a6a','#7f93a4','#f6f8f8'],f:['#52636f','#6f8290'],pat:'shark',iris:'#3a444c'}},
  {id:'t_leather',name:'革龜',r:3,kind:'turtle',len:34,spd:22,art:{shell:'#2f3f50',seam:'#101820',skin:'#2c3a48',mark:'#a8c0d0',pat:'ridge',sea:1}},
+ {id:'gar',name:'鱷魚火箭',r:3,len:36,spd:34,art:{t:'gar',c:['#4e5226','#979a56','#f0ecc4'],f:['#6e7036','#b0a860'],sc:.06,pat:'gar'}},
+ {id:'seadragon',name:'葉海龍',r:3,len:25,spd:13,art:{t:'seadragon',c:['#a8761a','#e8bc3a','#fff0a0'],f:['#6fae3a','#c8d84a']}},
+ {id:'manta',name:'鬼蝠魟',r:3,len:36,spd:30,art:{t:'manta',c:['#101c38','#22386a','#44649c']}},
+ {id:'hammer',name:'錘頭鯊',r:3,len:38,spd:38,art:{t:'hammer',solid:1,c:['#4c6258','#84998a','#f6f6ec'],f:['#566c60','#74897a'],pat:'shark',iris:'#e8d9a0'}},
  // 傳說
  {id:'arowana',name:'龍魚',r:4,len:40,spd:30,glow:'#ffbb44',art:{t:'arowana',c:['#7a1f0a','#e0701c','#ffdf86'],f:['#c9331a','#ff9a4a'],sc:.085,shine:1,pat:'arowana'}},
  {id:'moon',name:'月光魚',r:4,len:22,spd:26,glow:'#a8d0ff',art:{t:'moon',c:['#6f8fc4','#d6e6fb','#ffffff'],f:['#b4cff5','#ffffff'],sc:.04,shine:1,pat:'moon',iris:'#7fa8e8'}},
@@ -67,6 +84,9 @@ const SP=[
  {id:'coela',name:'腔棘魚',r:4,len:33,spd:20,glow:'#6fa0ff',art:{t:'coela',c:['#14264e','#2f5292','#6f92c8'],f:['#24427c','#5f86c4'],sc:.07,pat:'coela',iris:'#b8ffd8'}},
  {id:'crystal',name:'水晶魚',r:4,len:23,spd:32,glow:'#c8f6ff',art:{t:'crystal',c:['#7fc4f0','#c8f0ff','#ffffff'],f:['#8fd8ff','#e6d0ff'],pat:'crystal',iris:'#6a8cf0'}},
  {id:'t_galaxy',name:'星空龜',r:4,kind:'turtle',len:30,spd:18,glow:'#9a7bff',art:{shell:'#241a5c',seam:'#0c0830',skin:'#3a3078',mark:'#ffe88a',pat:'galaxy',legs:1,dome:1.2,eye:'#8af0ff'}},
+ {id:'whitesh',name:'大白鯊',r:4,len:46,spd:42,glow:'#a8c8e8',art:{t:'white',solid:1,c:['#39454f','#68798a','#f8fbfb'],f:['#45525d','#64727e'],pat:'white',iris:'#1c2226'}},
+ {id:'oar',name:'皇帶魚',r:4,len:46,spd:24,glow:'#ff9a8a',art:{t:'oar',c:['#93a8c0','#dfe9f4','#ffffff'],f:['#ff3f2e','#ff9a7a'],shine:1,pat:'oar'}},
+ {id:'t_fire',name:'火焰龜',r:4,kind:'turtle',len:31,spd:18,glow:'#ff7a2a',art:{shell:'#3a1a16',seam:'#ff8a1e',skin:'#7a2416',mark:'#ffb53a',pat:'lava',legs:1,horn:1,dome:1.15,eye:'#ffe04a'}},
 ];
 const FACTS={goldfish:'金魚是人類養了一千多年的小魚喔！',guppy:'孔雀魚很愛生寶寶，寶寶一出生就會游泳！',zebra:'斑馬魚身上有條紋，像小斑馬一樣。',t_grass:'草龜喜歡曬太陽，什麼東西都吃。',
  clown:'小丑魚住在海葵裡，海葵是牠的保護傘。',angel:'神仙魚的身體像三角形，游起來好優雅。',tang:'藍倒吊是藍色的，尾巴黃黃的，好漂亮。',t_red:'巴西龜耳朵旁邊有紅色條紋，所以又叫紅耳龜。',
@@ -86,4 +106,10 @@ Object.assign(FACTS,{
  seahorse:'海馬是魚喔！而且是爸爸把寶寶生出來的。',trigger:'小丑砲彈肚子上有大大的白色圓點。',moorish:'角鐮魚背上有一條長長的飄帶。',moray:'海鰻白天躲在石頭洞裡，晚上才出來玩。',t_box:'箱龜會把殼關起來，像關上箱子一樣。',
  ray:'藍點魟游泳像在拍翅膀，尾巴有刺，不可以摸喔。',sunfish:'翻車魚圓圓大大的，喜歡躺在海面上曬太陽。',swordfish:'旗魚游得非常快，嘴巴尖尖的像一把劍。',shark:'鯊魚的牙齒掉了，還會再長出新的。',t_leather:'革龜是世界上最大的海龜，牠的殼像皮革一樣。',
  whaleshark:'鯨鯊是世界上最大的魚，可是牠只吃小小的東西，很溫柔。',coela:'腔棘魚在恐龍的時代就有了，是活化石。',crystal:'水晶魚像冰塊一樣透明，會閃閃發光。',t_galaxy:'星空龜的殼裡，好像藏著整片星空。'});
+Object.assign(FACTS,{
+ cory:'鼠魚會用小鬍鬚在沙子裡找東西吃，像小小清潔員。',rasbora:'三角燈魚身上有一塊黑色的三角形。',kiss:'接吻魚會嘟起嘴巴，碰一碰別的魚。',
+ damsel:'藍魔鬼名字很兇，其實是藍藍的小魚。',gramma:'皇家絲絨魚一半紫色、一半黃色。',geel:'花園鰻住在沙子的洞裡，只把頭伸出來看一看。',mudskip:'彈塗魚會用鰭在泥巴上走路，還會跳。',t_paint:'錦龜的殼邊邊有紅紅的花紋，像畫上去的。',
+ flounder:'比目魚的兩隻眼睛都長在同一邊，躺在沙子上別人看不見。',porcu:'刺河豚生氣的時候，會變成一顆刺刺球。',hatchet:'斧頭魚的肚子圓圓凸凸的，像一把小斧頭。',napoleon:'蘇眉魚的額頭鼓鼓的，好像戴了一頂帽子。',t_soft:'鱉的殼軟軟的，鼻子長長的像吸管。',
+ gar:'鱷魚火箭的嘴巴長長的，好像鱷魚。',seadragon:'葉海龍長得像海草，躲起來都找不到。',manta:'鬼蝠魟很大很溫柔，游泳像在海裡飛。',hammer:'錘頭鯊的頭像一把鐵鎚，眼睛長在兩邊。',
+ whitesh:'大白鯊是很厲害的游泳高手，鼻子非常靈。',oar:'皇帶魚長得像一條銀色的長絲帶，頭上有紅紅的皇冠。',t_fire:'火焰龜的殼熱呼呼的，像小火山一樣會發光。'});
 SP.forEach(s=>s.fact=FACTS[s.id]);
