@@ -207,8 +207,11 @@ class MainActivity : Activity(), Host, Choreographer.FrameCallback {
             val q = k.col(); q.gravity = Gravity.CENTER_VERTICAL; q.background = k.plate(MIST, 0, 16); q.setPadding(k.px(14), k.px(9), k.px(14), k.px(9)); q.addView(name); q.addView(fact); q.minimumHeight = k.px(70); fact.visibility = View.GONE; c.addView(q, k.lp(FULL, WRAP, l = 18, r = 18, b = 12))
         }) { b ->
             val g = GridBox(this, cols(98), k.px(9)); b.addView(g, k.lp(FULL, WRAP))
-            for (sp in cat.all) { val m = e.s.found[sp.id] ?: 0; val c = cell(sp, if (m > 0) sp.name else "？？？", RANK[sp.r] + if (m > 0) " · $m 條" else "", m == 0); c.sel(false, m == 0)
+            fun add(sp: Species) { val m = e.s.found[sp.id] ?: 0; val c = cell(sp, if (m > 0) sp.name else "？？？", RANK[sp.r] + if (m > 0) " · $m 條" else "", m == 0); c.sel(false, m == 0)
                 k.press(c, 0) { if (m == 0) say("還沒遇到這位朋友，去釣釣看吧！") else { cur?.sel(false); cur = c; c.sel(true); name.text = sp.name; fact.text = sp.fact; fact.visibility = View.VISIBLE; say("我是${sp.name}。${sp.fact}") } }; g.addView(c) }
+            // 先放看得到的，其餘分批補上，打開才不會頓
+            cat.all.take(24).forEach(::add); var i = 24
+            g.postDelayed(object : Runnable { override fun run() { if (!g.isAttachedToWindow) return; repeat(4) { cat.all.getOrNull(i++)?.let(::add) }; if (i < cat.all.size) g.postDelayed(this, 16) } }, 260)
         }; say("這是魚魚圖鑑！點一點，認識你的朋友。")
     }
 

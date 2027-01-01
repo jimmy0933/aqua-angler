@@ -266,5 +266,5 @@ function buildTurtle(sp){
   const front=A.sea?limb(172,54):limb(84,40,1),rear=A.sea?limb(82,38):limb(70,40,1);
   const tl=artCv(90,60),y=tl.getContext('2d');y.fillStyle=lin2(y,0,50,A.skin);y.beginPath();y.moveTo(76,8);y.quadraticCurveTo(42,18,A.beak||A.horn?8:36,34);y.quadraticCurveTo(48,36,80,30);y.fill();
   const leather=A.sea?{cell:12,amt:.5,dome:18,edge:A.mark}:{cell:5.5,amt:.7,dome:16};
-  return{shell:cv,head:hd,front,rear,tail:tl,rim,HT,A,w,h,nm:{shell:genNormals(cv,{dome:HT*.75,soft:5,mot:.28,cell:3.2,amt:.3,g:A.pat==='soft'||A.pat==='ridge'?.5:.72}),head:genNormals(hd,{...leather,g:.5}),front:genNormals(front.cv,{...leather,g:.45}),rear:genNormals(rear.cv,{...leather,g:.45}),tail:genNormals(tl,{...leather,g:.45})}};
+  return{shell:cv,head:hd,front,rear,tail:tl,rim,HT,A,w,h,nm:{shell:genNormals(cv,{dome:HT*.75,soft:5,mot:.28,cell:3.2,amt:.3,g:A.pat==='giant'?.34:A.pat==='soft'||A.pat==='ridge'?.5:.72}),head:genNormals(hd,{...leather,g:.5}),front:genNormals(front.cv,{...leather,g:.45}),rear:genNormals(rear.cv,{...leather,g:.45}),tail:genNormals(tl,{...leather,g:.45})}};
 }
