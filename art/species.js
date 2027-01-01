@@ -130,7 +130,7 @@ SP.push(
  {id:'robot',name:'機器魚',r:3,len:25,spd:36,glow:'#7af0ff',art:{t:'robot',solid:1,c:['#8a9aa8','#c6d2dc','#eef4f8'],f:['#5a6c7c','#8c9eae'],pat:'robot',shine:1,iris:'#3ae0f0'}},
  {id:'arapaima',name:'巨骨舌魚',r:3,len:41,spd:28,art:{t:'arapaima',c:['#34463a','#7a8a72','#e8dcc4'],f:['#5a4a3c','#c83a30'],tailc:['#a82a24','#e85a40'],sc:.065,pat:'arapaima'}},
  {id:'sawfish',name:'鋸魚',r:3,len:40,spd:28,art:{t:'sawfish',solid:1,c:['#6a6248','#a89c74','#f8f4e6'],f:['#7a7054','#a09470'],pat:'sawfish',iris:'#c8a850'}},
- {id:'eagle',name:'雪花鴨嘴燕魟',r:3,len:34,spd:32,art:{t:'eagle',c:['#182440','#2c4470','#4a6c9c']}},
+ {id:'eagle',name:'雪花燕魟',r:3,len:34,spd:32,art:{t:'eagle',c:['#182440','#2c4470','#4a6c9c']}},
  {id:'goldar',name:'過背金龍',r:4,len:42,spd:30,glow:'#ffd24a',art:{t:'arowana',c:['#8a5a08','#ffc62a','#fff4b0'],f:['#c8781a','#ffd860'],sc:.085,shine:1,iris:'#ff5a2a'}},
  {id:'unicorn',name:'獨角獸魚',r:4,len:25,spd:32,glow:'#ffc8f4',art:{t:'unicorn',c:['#d8c0f0','#fff4fc','#ffffff'],f:['#f0c8ff','#fff0ff'],sc:.045,shine:1,pat:'unicorn',iris:'#a06af0'}},
  {id:'t_candy',name:'彩虹糖龜',r:4,kind:'turtle',len:29,spd:18,glow:'#ffb0dc',art:{shell:'#ff9ac0',seam:'#f2b8d0',skin:'#8fdcc0',mark:'#d8fff0',pat:'candy',legs:1,dome:1.15,round:1.55,eye:'#ff7ab0'}},
@@ -170,6 +170,6 @@ Object.assign(FACTS,{
  bluegill:'太陽魚肚子橘橘的，像曬了暖暖的太陽。',milkfish:'虱目魚是台灣人很愛的魚，牠沒有牙齒，喜歡吃水裡的藻。',penguin:'企鵝燈身上有一條黑線，喜歡頭抬高高斜斜地游。',sergeant:'豆娘魚穿著黑黑的條紋衣，在海邊常常看得到。',
  scat:'金鼓魚身上有好多圓圓的點點，像灑了芝麻。',oscar:'地圖魚很聰明，會認得餵牠吃飯的人。',archer:'射水魚會從嘴巴噴水，把葉子上的小蟲打下來。',foxface:'狐狸魚的臉尖尖的，像一隻黃色的小狐狸。',t_razor:'剃刀龜的殼高高尖尖的，像一座小屋頂。',
  flame:'火焰仙全身紅通通，像一團小火焰。',redtail:'紅尾鯰有紅紅的尾巴，可以長得比小朋友還要大。',paddle:'鴨嘴魚的嘴巴長長扁扁的，像一支大湯匙。',t_redfoot:'紅腿象龜的腳上有紅紅的斑點，最愛吃水果。',
- robot:'機器魚嗶嗶嗶！肚子裡有小小的馬達，還會發光。',arapaima:'巨骨舌魚是很大的淡水魚，會游到水面上呼吸空氣。',sawfish:'鋸魚的鼻子像一把鋸子，可以找到躲在沙子裡的食物。',eagle:'雪花鴨嘴燕魟背上有白白的點點，像下雪一樣。',
+ robot:'機器魚嗶嗶嗶！肚子裡有小小的馬達，還會發光。',arapaima:'巨骨舌魚是很大的淡水魚，會游到水面上呼吸空氣。',sawfish:'鋸魚的鼻子像一把鋸子，可以找到躲在沙子裡的食物。',eagle:'雪花燕魟背上有白白的點點，像下雪一樣。',
  goldar:'過背金龍全身金閃閃，像穿了黃金的盔甲。',unicorn:'獨角獸魚頭上有金色的角，游過的地方會出現彩虹。',t_candy:'彩虹糖龜的殼像一顆顆糖果，可是不能吃喔！'});
 SP.forEach(s=>s.fact=FACTS[s.id]);

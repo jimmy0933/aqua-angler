@@ -98,7 +98,7 @@
 {"id":"robot","name":"機器魚","r":3,"len":25,"spd":36,"turtle":false,"glow":"#7af0ff","fact":"機器魚嗶嗶嗶！肚子裡有小小的馬達，還會發光。","egg":"#e5ebef"},
 {"id":"arapaima","name":"巨骨舌魚","r":3,"len":41,"spd":28,"turtle":false,"glow":"","fact":"巨骨舌魚是很大的淡水魚，會游到水面上呼吸空氣。","egg":"#c3cac0"},
 {"id":"sawfish","name":"鋸魚","r":3,"len":40,"spd":28,"turtle":false,"glow":"","fact":"鋸魚的鼻子像一把鋸子，可以找到躲在沙子裡的食物。","egg":"#d8d2c0"},
-{"id":"eagle","name":"雪花鴨嘴燕魟","r":3,"len":34,"spd":32,"turtle":false,"glow":"","fact":"雪花鴨嘴燕魟背上有白白的點點，像下雪一樣。","egg":"#a0abbf"},
+{"id":"eagle","name":"雪花燕魟","r":3,"len":34,"spd":32,"turtle":false,"glow":"","fact":"雪花燕魟背上有白白的點點，像下雪一樣。","egg":"#a0abbf"},
 {"id":"arowana","name":"龍魚","r":4,"len":40,"spd":30,"turtle":false,"glow":"#ffbb44","fact":"龍魚的身體長長的，像一條小龍。","egg":"#f1bf99"},
 {"id":"moon","name":"月光魚","r":4,"len":22,"spd":26,"turtle":false,"glow":"#a8d0ff","fact":"月光魚銀銀亮亮的，像月亮一樣。","egg":"#edf4fd"},
 {"id":"phoenix","name":"鳳凰魚","r":4,"len":27,"spd":32,"turtle":false,"glow":"#ff8a3a","fact":"鳳凰魚的尾巴像火焰，傳說牠會帶來好運。","egg":"#ffb29b"},
