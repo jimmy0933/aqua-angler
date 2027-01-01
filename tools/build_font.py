@@ -5,9 +5,9 @@ from fontTools.ttLib import TTFont
 from fontTools import subset
 from fontTools.merge import Merger
 pkg = sys.argv[1]
-www = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'www')
+main = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app/src/main')
 need = set(range(0x20, 0x7f))
-for f in glob.glob(www + '/index.html') + glob.glob(www + '/js/*.js'):
+for f in glob.glob(main + '/java/**/*.kt', recursive=True) + [main + '/assets/species.json']:
     need |= {ord(c) for c in open(f, encoding='utf-8').read() if ord(c) > 0x7e}
 got, parts = set(), []
 tmp = os.path.join(pkg, '_tmp'); os.makedirs(tmp, exist_ok=True)
@@ -17,5 +17,6 @@ for f in sorted(glob.glob(pkg + '/files/huninn-*-400-normal.woff2')):
     o = subset.Options(); o.layout_features = []; o.hinting = False; o.drop_tables += ['vhea', 'vmtx', 'VORG']
     s = subset.Subsetter(o); s.populate(unicodes=have); s.subset(t)
     t.flavor = None; p = f'{tmp}/{len(parts)}.ttf'; t.save(p); parts.append(p); got |= have
-m = Merger().merge(parts); m.flavor = 'woff2'; m.save(www + '/font/huninn.woff2')
-print(len(got), 'glyphs', os.path.getsize(www + '/font/huninn.woff2'), 'bytes; missing:', ''.join(chr(c) for c in sorted(need - got)))
+out = main + '/assets/font/huninn.ttf'
+m = Merger().merge(parts); m.save(out)
+print(len(got), 'glyphs', os.path.getsize(out), 'bytes; missing:', ''.join(chr(c) for c in sorted(need - got)))

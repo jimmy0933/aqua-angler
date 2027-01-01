@@ -20,15 +20,34 @@
 
 ## 程式
 
-`www/` 是整個遊戲，直接用瀏覽器開 `www/index.html` 就能玩。
+Kotlin 原生 App，畫面用 OpenGL ES 3（需要 Android 5.1 以上），不用網路權限，也沒有用到第三方函式庫。
+
+`app/src/main/java/com/jimmy0933/aquaangler/`
 
 | 檔案 | 內容 |
 |---|---|
-| `js/species.js` | 物種資料與介紹 |
-| `js/fishart.js`、`fishart2.js`、`fishart3.js` | 魚和烏龜的畫法 |
-| `js/scene.js` | 水族箱、海邊場景、裝飾 |
-| `js/audio.js` / `js/core.js` | 音樂音效 / 存檔與語音 |
-| `js/game.js` | 遊戲規則與介面 |
-| `tools/build_font.py` | 重做字型；新增文字後要跑，不然新字會用系統字型 |
+| `Data.kt` | 物種、存檔、釣魚機率 |
+| `Engine.kt` | 遊戲規則與所有會動的東西，不依賴 Android，可以直接測試 |
+| `Frame.kt` / `Renderer.kt` | 每一幀的資料 / OpenGL 繪圖 |
+| `Overlay.kt` | 名牌、愛心、釣線、餵魚遊戲、觸控 |
+| `MainActivity.kt` / `Widgets.kt` | 按鈕、視窗 |
+| `Audio.kt` | 即時合成的音樂音效、中文語音 |
+| `OldSave.kt` | 把 1.0.31 以前（網頁版）的進度搬過來 |
 
-推到 `master` 會自動打包簽章 APK 並發佈 Release。字型為 [Huninn 粉圓](https://github.com/justfont/Huninn)（SIL OFL 1.1）。
+光影、水波、雲和擺尾在 `app/src/main/assets/shaders/`。
+
+## 圖
+
+魚和場景是 `art/` 的程式畫出來的高解析貼圖，成品放在 `app/src/main/assets/`。改了畫法要重做（需要 Playwright）：
+
+```
+node art/bake.mjs fish [id…]   # 魚和烏龜：貼圖、法線圖、大圖
+node art/bake.mjs scene        # 魚缸、海底、水草、裝飾
+```
+
+新增魚種：在 `art/species.js` 加資料，再跑一次 `fish`。用到新的字時，跑 `tools/build_font.py` 重做字型，不然會用系統字型。
+
+## 建置
+
+`./gradlew testDebugUnitTest assembleDebug`。推到 `master` 會自動測試、打包簽章 APK 並發佈 Release。
+字型為 [Huninn 粉圓](https://github.com/justfont/Huninn)（SIL OFL 1.1，見 `licenses/`）。
