@@ -97,7 +97,7 @@ class Renderer(private val assets: AssetManager, private val cat: Catalog, priva
     private fun bind(unit: Int, id: Int) { glActiveTexture(GL_TEXTURE0 + unit); glBindTexture(GL_TEXTURE_2D, id) }
 
     // ---- 網格 ----
-    private var vboFish = 0; private var vboSpr = 0; private var vboDot = 0; private var vboQuad = 0; private val nFish = 44 * 8 * 6; private val nSpr = 2 * 16 * 6
+    private var vboSpr = 0; private var vboDot = 0; private var vboQuad = 0; private val nSpr = 2 * 16 * 6
     private fun grid(nx: Int, ny: Int): FloatArray { val v = FloatArray(nx * ny * 12); var q = 0; for (i in 0 until nx) for (j in 0 until ny) { val a = i / nx.toFloat(); val b = (i + 1f) / nx; val c = j / ny.toFloat(); val d = (j + 1f) / ny; for (f in floatArrayOf(a, c, b, c, b, d, a, c, b, d, a, d)) v[q++] = f }; return v }
     private fun buf(a: FloatArray, n: Int = a.size) = ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply { put(a, 0, n); position(0) }
     private fun vbo(a: FloatArray): Int { val i = IntArray(1); glGenBuffers(1, i, 0); glBindBuffer(GL_ARRAY_BUFFER, i[0]); glBufferData(GL_ARRAY_BUFFER, a.size * 4, buf(a), GL_STATIC_DRAW); return i[0] }
@@ -108,9 +108,9 @@ class Renderer(private val assets: AssetManager, private val cat: Catalog, priva
     override fun onSurfaceCreated(gl: GL10?, c: EGLConfig?) {
         gen++; tex.clear(); total = 0; ready.clear()
         pFish = Prog("fish.vert", "fish.frag"); pSpr = Prog("sprite.vert", "sprite.frag"); pTank = Prog("quad.vert", "tank.frag"); pSea = Prog("quad.vert", "sea.frag"); pOver = Prog("quad.vert", "over.frag"); pCau = Prog("quad.vert", "caustic.frag"); pDot = Prog("dot.vert", "dot.frag"); pCloud = Prog("quad.vert", "cloud.frag")
-        vboFish = vbo(grid(44, 8)); vboSpr = vbo(grid(2, 16)); vboQuad = vbo(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)); val i = IntArray(1); glGenBuffers(1, i, 0); vboDot = i[0]
+        meshes.clear(); ixBig = elements(cells(56, 32)); ixSmall = elements(cells(28, 16)); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0); vboSpr = vbo(grid(2, 16)); vboQuad = vbo(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)); val i = IntArray(1); glGenBuffers(1, i, 0); vboDot = i[0]
         target(256, 256, GL_REPEAT).let { cau = it[0]; fbo = it[1] }; target(512, 256, GL_CLAMP_TO_EDGE).let { sky = it[0]; fboSky = it[1] }; skyAt = -1f
-        glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+        glDisable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
     }
     private fun target(w: Int, h: Int, wrap: Int): IntArray {
         val t = IntArray(1); val f = IntArray(1); glGenTextures(1, t, 0); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t[0]); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null)
@@ -140,7 +140,7 @@ class Renderer(private val assets: AssetManager, private val cat: Catalog, priva
         if (fr.sea && (skyAt < 0 || fr.wx != skyWx || fr.T < skyAt || fr.T - skyAt > .1f)) {
             skyAt = fr.T; skyWx = fr.wx; glBindFramebuffer(GL_FRAMEBUFFER, fboSky); glViewport(0, 0, 512, 256); pCloud.use(); pCloud.f("uRes", 1f, 1f); pCloud.f("uAsp", fr.W / fr.fs); pCloud.f("uCov", when (fr.wx) { Wx.CLEAR -> .35f; Wx.CLOUD -> .7f; else -> 1f }); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
         }
-        glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, vw, vh); glClear(GL_COLOR_BUFFER_BIT); bind(2, cau)
+        glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, vw, vh); glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT); bind(2, cau)
         if (fr.sea) sea() else tank(); pace()
     }
 
@@ -197,21 +197,61 @@ class Renderer(private val assets: AssetManager, private val cat: Catalog, priva
     private fun sampleFor(src: Float, need: Float): Int { var s = 1; while (src / (s * 2) >= need) s *= 2; return s }
     private fun fish(i: Int, L: Light) {
         val d = fr.fish.d; val q = i * 13; val sp = cat.all[d[q + 12].toInt()]; val px = sp.adult * fr.scale * 1.1f * density; val src = if (sp.turtle) 869f else 700f
-        val a = get("fish/${sp.id}.webp", sampleFor(src, px)); val b = get("fish/${sp.id}_n.webp", sampleFor(src * .6f, px * .6f)); if (a.id == 0 || b.id == 0) return
-        val m = sp.sprite; val p = pFish.use(); bind(0, a.id); bind(1, b.id); useGrid(vboFish)
+        val a = get("fish/${sp.id}.webp", sampleFor(src, px)); val b = get("fish/${sp.id}_n.webp", sampleFor(src * .6f, px * .6f)); val ms = mesh(sp); if (a.id == 0 || b.id == 0) return
+        val m = sp.sprite; val p = pFish.use(); bind(0, a.id); bind(1, b.id); glEnable(GL_DEPTH_TEST)
         p.v3("uSun", L.sun); p.v3("uAmbT", L.ambT); p.v3("uAmbB", L.ambB); p.f("uScl", fr.scale); p.f("uOpt", d[q + 10] * L.ca, d[q + 11], 1f, d[q + 9]); p.f("uPos", d[q], d[q + 1], d[q + 2], d[q + 4]); p.f("uYaw", d[q + 3])
-        val ph = d[q + 5]; val sw = d[q + 6]; val fog = d[q + 8]
+        // 每條魚佔深度緩衝的一小段，後畫的在前面；上鉤那條最後畫
+        val n = fr.fish.n + 1; val slot = if (i == fr.hooked) n - 1 else i; p.f("uD", 1f - (2 * slot + 1f) / n, .7f / n)
+        val ph = d[q + 5]; val sw = d[q + 6]; val fog = d[q + 8]; val nr = if (cos(d[q + 3]) < 0) -1f else 1f // 哪一側朝向鏡頭
         p.f("uWave", ph, if (m.turtle) 0f else .13f * sw * m.amp, if (m.turtle) 0f else .55f + sw * .5f, d[q + 7])
-        fun part(t: Part?, r: Float, sy: Float = 1f, dx: Float = 0f, dy: Float = 0f, dark: Float = 0f) {
-            t ?: return; val c = cos(r); val s = sin(r); p.v4("uRect", t.rect); p.v4("uUV", t.uv); p.f("uM", c, s, -s * sy, c * sy); p.f("uO", t.ox + dx, t.oy + dy)
-            if (dark > 0) p.f("uFog", L.fog[0] * .25f, L.fog[1] * .25f, L.fog[2] * .3f, dark) else p.f("uFog", L.fog[0], L.fog[1], L.fog[2], fog); glDrawArrays(GL_TRIANGLES, 0, nFish)
+        fun part(name: String, r: Float, sy: Float = 1f, side: Float = 0f, splay: Float = 0f, dark: Float = 0f) {
+            val k = m.parts.indexOfFirst { it.name == name }; if (k < 0) return; val t = m.parts[k]; val g = ms[k]
+            val c = cos(r); val s = sin(r); p.v4("uRect", t.rect); p.v4("uUV", t.uv); p.f("uM", c, s, -s * sy, c * sy); p.f("uO", t.ox, t.oy)
+            if (dark > 0) p.f("uFog", L.fog[0] * .25f, L.fog[1] * .25f, L.fog[2] * .3f, dark) else p.f("uFog", L.fog[0], L.fog[1], L.fog[2], fog)
+            glBindBuffer(GL_ARRAY_BUFFER, g.vbo); glEnableVertexAttribArray(0); glDisableVertexAttribArray(1); glDisableVertexAttribArray(2); glVertexAttribPointer(0, 3, GL_FLOAT, false, 0, 0)
+            if (g.nFar > 0) { p.f("uFar", 1f); p.f("uZ", side * t.oz, side * splay, -nr); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g.far); glDrawElements(GL_TRIANGLES, g.nFar, GL_UNSIGNED_SHORT, 0) }
+            p.f("uFar", 0f); p.f("uZ", side * t.oz, side * splay, nr); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, if (t.nx == 56) ixBig else ixSmall); glDrawElements(GL_TRIANGLES, t.nx * t.ny * 6, GL_UNSIGNED_SHORT, 0)
         }
-        if (m.turtle) { // 與 art/bake.js 的 poseParts 相同
-            val t = ph; val f = sin(t * 2); val f2 = sin(t * 2 + 1.7f); val fa = if (m.sea) 1.9f + f * .42f else 1.75f + f * .36f; val ra = 2.45f + f2 * .28f
-            part(m.part("front"), -(fa - .5f), dx = .03f, dy = .035f, dark = .45f); part(m.part("rear"), -(ra - .35f), dy = .03f, dark = .45f); part(m.part("tail"), f * .05f); part(m.part("head"), .08f - sin(t * 1.1f) * .05f); part(m.part("shell"), 0f); part(m.part("front"), -fa); part(m.part("rear"), -ra)
+        // 順序與角度和 art/bake.js 的 poseParts 相同：先遠側，再身體，最後近側
+        if (m.turtle) {
+            val t = ph; val f = sin(t * 2); val f2 = sin(t * 2 + 1.7f); val g = if (m.sea) f else sin(t * 2 + .5f); val g2 = if (m.sea) f2 else sin(t * 2 + 2.4f); val fa = if (m.sea) 1.9f else 1.75f; val fb = if (m.sea) .42f else .36f
+            val sf = m.part("front")?.splay ?: 0f; val sr = m.part("rear")?.splay ?: 0f
+            part("front", -(fa + g * fb), side = -nr, splay = sf + g * .1f, dark = .25f); part("rear", -(2.45f + g2 * .28f), side = -nr, splay = sr + g2 * .06f, dark = .25f)
+            part("tail", f * .05f); part("head", .08f - sin(t * 1.1f) * .05f); part("shell", 0f)
+            part("front", -(fa + f * fb), side = nr, splay = sf + f * .1f); part("rear", -(2.45f + f2 * .28f), side = nr, splay = sr + f2 * .06f)
         } else {
-            part(m.part("body"), 0f, if (m.flap) .84f + .16f * sin(ph * .6f) else 1f); val pec = m.part("pec")
-            if (pec != null) { val f = sin(ph * .8f); part(pec, .42f - f * .3f, .82f + f * .18f) }
+            val f = sin(ph * .8f); part("pec", .42f - f * .25f, side = -nr, splay = .5f + f * .3f, dark = .2f)
+            part("body", 0f, if (m.flap) .84f + .16f * sin(ph * .6f) else 1f); part("pec", .42f - f * .25f, side = nr, splay = .5f + f * .3f)
+        }
+        glDisable(GL_DEPTH_TEST); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0)
+    }
+
+    // ---- 魚的立體網格 ----
+    private class Mesh(val vbo: Int, val far: Int, val nFar: Int)
+    private val meshes = HashMap<String, List<Mesh>>(); private var ixBig = 0; private var ixSmall = 0
+    private fun elements(a: ShortArray, n: Int = a.size): Int {
+        val i = IntArray(1); glGenBuffers(1, i, 0); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, i[0])
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, n * 2, ByteBuffer.allocateDirect(n * 2).order(ByteOrder.nativeOrder()).asShortBuffer().apply { put(a, 0, n); position(0) }, GL_STATIC_DRAW); return i[0]
+    }
+    /** 網格的三角形；給了厚度就只留有厚度的格子（遠側那一面用） */
+    private fun cells(nx: Int, ny: Int, thick: FloatArray? = null): ShortArray {
+        val o = ShortArray(nx * ny * 6); var n = 0
+        for (j in 0 until ny) for (i in 0 until nx) {
+            val a = j * (nx + 1) + i; val b = a + nx + 1
+            if (thick != null && thick[a * 3 + 2] + thick[a * 3 + 5] + thick[b * 3 + 2] + thick[b * 3 + 5] <= 0f) continue
+            for (v in intArrayOf(a, a + 1, b + 1, a, b + 1, b)) o[n++] = v.toShort()
+        }
+        return o.copyOf(n)
+    }
+    private fun mesh(sp: Species) = meshes.getOrPut(sp.id) {
+        val b = assets.open("fish/${sp.id}.dim").use { it.readBytes() }; var q = 0; fun u() = b[q++].toInt() and 255
+        sp.sprite.parts.map { t ->
+            val nx = t.nx; val ny = t.ny; val v = FloatArray((nx + 1) * (ny + 1) * 3); val mx = (u() * 256 + u()) / 65535f
+            for (n in 0 until (nx + 1) * (ny + 1)) {
+                val h = if (mx > 0) u() / 255f * mx else 0f; val dx = if (mx > 0) (u() - 128) / 100f else 0f; val dy = if (mx > 0) (u() - 128) / 100f else 0f
+                v[n * 3] = (n % (nx + 1) + dx) / nx; v[n * 3 + 1] = (n / (nx + 1) + dy) / ny; v[n * 3 + 2] = h
+            }
+            val far = if (mx > 0) cells(nx, ny, v) else ShortArray(0); Mesh(vbo(v), if (far.isEmpty()) 0 else elements(far), far.size)
         }
     }
 

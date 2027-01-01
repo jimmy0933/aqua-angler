@@ -74,6 +74,8 @@ function genNormals(cv,o={}){
     const lx=(lumOf(D,(k+st)*4)-lumOf(D,(k-st)*4))/255,ly=(lumOf(D,(k-st*W)*4)-lumOf(D,(k+st*W)*4))/255;let nx=-lx*.5,ny=.1-ly*.5;
     if(!o.flat){const ex=(Es(X+F*2,Y)-Es(X-F*2,Y))/4,ey=(Es(X,Y-F*2)-Es(X,Y+F*2))/4,l=Math.sqrt(ex*ex+ey*ey+1);nx+=-ex/l*.95-(hm[k+st]-hm[k-st])*.5;ny+=-ey/l*.95-(hm[k-st*W]-hm[k+st*W])*.5}
     packN(d,(j*w+i)*4,nx,ny,o.g==null?.55:o.g)}
+  // 模糊後輪廓上的高度不是 0，扣掉它左右兩面才會在輪廓接合
+  if(!o.flat){let m=0;for(const v of E)m=Math.max(m,v);const e0=.75*Math.sqrt(2*m);q.E=(x,y)=>{const e=Es(x*HQ,y*HQ);return e>e0?Math.sqrt(e*e-e0*e0)*F/HQ:0}} // 鼓起的高度（單位座標），做立體厚度用
   x.putImageData(om,0,0);return q}
 
 // 鰭條：由粗變細、末端分岔，條上有一節一節的骨節

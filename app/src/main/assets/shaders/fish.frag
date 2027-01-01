@@ -1,17 +1,20 @@
 #version 300 es
 precision highp float;
-in vec2 vUV; in vec2 vW; in vec3 vR;
+in vec2 vUV; in vec2 vW; in vec3 vR; in float vH;
 uniform sampler2D uTex,uNrm,uCau;
 uniform vec3 uSun,uAmbT,uAmbB; uniform vec4 uFog; // fog.a=濃度
+uniform float uFar;  // 1＝遠側那一面：只畫有厚度的身體，鰭不重複畫
 uniform vec4 uOpt;   // 焦散強度、虹彩、透明度、剪影
 uniform float uT,uScl;
 out vec4 o;
 void main(){
-  vec4 c=texture(uTex,vUV); if(c.a<.004) discard;
+  vec4 c=texture(uTex,vUV); if(c.a<.01||uFar>.5&&vH<.004) discard;
   vec3 m=texture(uNrm,vUV).rgb; vec2 t=m.rg*2.-1.;
   float fin=1.-smoothstep(.08,.2,m.b),gl=clamp((m.b-.24)/.76,0.,1.);
   vec3 n=vec3(t,sqrt(max(.03,1.-dot(t,t)))); n.z*=vR.z;
-  n=normalize(vec3(n.x*vR.x+n.z*vR.y,n.y,abs(-n.x*vR.y+n.z*vR.x)));
+  n=vec3(n.x*vR.x+n.z*vR.y,n.y,-n.x*vR.y+n.z*vR.x);
+  n=vec3(n.x,n.y*.9835-n.z*.181,n.z*.9835+n.y*.181); // 鏡頭略高
+  n.z=mix(max(n.z,.03),abs(n.z)+.02,fin); n=normalize(n);
   vec3 L=normalize(vec3(-.28,.82,.5)),h=normalize(L+vec3(0,0,1));
   float d=dot(n,L),up=.5+.5*n.y;
   vec3 li=mix(uAmbB,uAmbT,up)+uSun*clamp(d*.85+.15,0.,1.);

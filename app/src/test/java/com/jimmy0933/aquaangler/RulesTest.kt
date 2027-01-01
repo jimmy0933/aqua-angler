@@ -13,6 +13,13 @@ class RulesTest {
         assertEquals(120, cat.all.size); assertEquals(120, cat.byId.size)
         for (s in cat.all) for (f in listOf("fish/${s.id}.webp", "fish/${s.id}_n.webp", "hero/${s.id}.webp")) assertTrue(f, File("src/main/assets/$f").exists())
     }
+    @Test fun everySpeciesHasThickness() {
+        for (s in cat.all) {
+            val b = File("src/main/assets/fish/${s.id}.dim").readBytes(); var q = 0
+            for (t in s.sprite.parts) { val mx = (b[q].toInt() and 255) * 256 + (b[q + 1].toInt() and 255); q += 2; if (mx > 0) q += (t.nx + 1) * (t.ny + 1) * 3; if (t.name == "body" || t.name == "shell") assertTrue(s.id, mx > 600) }
+            assertEquals(s.id, b.size, q)
+        }
+    }
     @Test fun saveRoundTrip() {
         val s = Save.fresh(); s.coins = 42; s.fishes.add(Fish("goldfish", .25f, true)); s.love["goldfish"] = 3; s.eggs.add(Egg("goldfish", 2, 99)); s.decor.add("chest"); s.top = 4; s.luck = 5
         val t = Save.parse(s.toJson(), cat)!!; assertEquals(s.toJson(), t.toJson()); assertEquals(1, t.inTank(true).size)

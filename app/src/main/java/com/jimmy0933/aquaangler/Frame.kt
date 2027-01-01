@@ -40,7 +40,7 @@ class Frame {
             val h = (floor + 18 + q.z * 22 - q.y) / (floor - 60); if (h < 1) dot(under, x + L * .05f, floor + 20 + q.z * 24, L * (.42f + h * .2f), L * .075f, 3, if (nursery) 0x50304A else 0x04141A, .5f * (1 - h) * (1 - h))
             if (q.sp.glow != 0) dot(under, x, q.y, L * .95f, L * .95f, 1, q.sp.glow, .3f)
             val c = q.lean * (if (abs(q.yawV) > .8f) .3f else 1f)
-            fish.add(x, q.y, L, q.yaw + c + sin(T * .5f + q.ph * .02f) * .08f, q.ang, q.ph, q.sw, q.yawV * .14f, (1 - q.z) * .26f, 0f, .75f, .32f, q.sp.index.toFloat())
+            fish.add(x, q.y, L, q.yaw + c + sin(T * .45f + q.lean * 40) * .26f, q.ang, q.ph, q.sw, q.yawV * .14f, (1 - q.z) * .26f, 0f, .75f, .32f, q.sp.index.toFloat())
         }
         if (nursery) {
             val tot = e.s.eggs.sumOf { it.n }; var i = 0; val now = System.currentTimeMillis()
@@ -54,12 +54,12 @@ class Frame {
 
     private fun fillSea(e: Engine) {
         for (j in e.jellies) { val s = 1 + sin(T * 2 + j.ph) * .1f; jelly.add(j.x + sin(T * .2f + j.ph) * 24, j.y + sin(T * .5f + j.ph) * 24, j.r * 2.3f, s, j.ph, Float.fromBits(j.col and 0xFFFFFF)) }
-        for (w in e.wilds) fish.add(w.x, w.y + sin(w.ph * .14f) * 8, w.sp.adult * scale * w.k, if (w.d > 0) 0.12f else -PI.toFloat() + .12f, 0f, w.ph, .8f, 0f, .5f, 0f, .5f, .15f, w.sp.index.toFloat())
+        for (w in e.wilds) fish.add(w.x, w.y + sin(w.ph * .14f) * 8, w.sp.adult * scale * w.k, (if (w.d > 0) 0f else -PI.toFloat()) + sin(T * .5f + w.y * .05f) * .38f, 0f, w.ph, .8f, 0f, .5f, 0f, .5f, .15f, w.sp.index.toFloat())
         val h = e.hooked
         if (h != null && (e.line == Line.WAIT || e.line == Line.BITE)) {
             val bite = e.line == Line.BITE; hooked = fish.n; val L = e.wildSize(h)
             if (bite && h.glow != 0) dot(over, e.wx0, e.wy, L * .9f, L * .9f, 1, h.glow, .28f)
-            fish.add(e.wx0, e.wy, L, if (e.wd > 0) .1f else -PI.toFloat() + .1f, if (bite) sin(e.bt * 9) * .14f else 0f, e.wph, if (bite) 1.7f else 1f, 0f, if (bite) .05f else .2f, if (bite) 0f else 1f, .7f, .3f, h.index.toFloat())
+            fish.add(e.wx0, e.wy, L, (if (e.wd > 0) 0f else -PI.toFloat()) + sin(T * .6f) * .35f, if (bite) sin(e.bt * 9) * .14f else 0f, e.wph, if (bite) 1.7f else 1f, 0f, if (bite) .05f else .2f, if (bite) 0f else 1f, .7f, .3f, h.index.toFloat())
         }
         for (d in e.drops) dot(over, d.x, d.y, d.r * 1.4f, d.r * 1.4f, 4, 0xEBFCFF, .95f)
     }

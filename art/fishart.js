@@ -200,7 +200,7 @@ function buildFish(sp){
   if(T.pec){const l=T.pec[2]*BL,pc=artCv(l*1.4+8,l*1.4+8),pcx=pc.getContext('2d');pcx.translate(-NX+l*1.4,-CY+l*.7);const k=T.pec[2];paintFin(pcx,[[.0,.03*k/.15],[.0,-.03*k/.15]],spline([[k*.85,.3*k],[k*1.15,.08*k],[k*1.1,-.3*k],[k*.7,-.45*k]],8),f,{rays:9,alpha:A.solid?[1,1]:[.95,.5],solid:A.solid,edge,edgeW:7,...(A.solid?{scallop:0}:{})});pec={cv:pc,l}}
   if(T.spines){const l=.42;paintFin(c,[[.27,.02],[.31,-.08]],spline([[.6,.26],[.76,.1],[.78,-.12],[.66,-.32],[.46,-.38]],10),f,{rays:12,scallop:.09,alpha:[.92,.6],paint:lionPaint})}
   // 實際範圍，縮圖置中用
-  return{cv,pec,T,bbox:bboxOf(cv),nm:fishNormals(cv,bodyCv,skin,{top,bot,u0,T,A,eye:[ex,ey,er]}),pecNm:pec&&flatNormals(pec.cv,.0)};
+  return{cv,pec,T,hf:bodyDepth(A,T,top,bot,u0),bbox:bboxOf(cv),nm:fishNormals(cv,bodyCv,skin,{top,bot,u0,T,A,eye:[ex,ey,er]}),pecNm:pec&&flatNormals(pec.cv,.0)};
 }
 function bboxOf(cv){const s=HQ*3,w=Math.floor(cv.width/s),h=Math.floor(cv.height/s),t=mkCanvas(w,h),x=t.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let a=1e9,b=0,c0=1e9,e=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>6){a=Math.min(a,i);b=Math.max(b,i);c0=Math.min(c0,j);e=Math.max(e,j)}const k=3;return[Math.max(0,a*k-3),Math.max(0,c0*k-3),Math.min(cv.uw||1e9,(b+1)*k+3),Math.min(cv.uh||1e9,(e+1)*k+3)]}
 function artOf(sp){return sp._a||(sp._a=sp.kind==='turtle'?buildTurtle(sp):buildFish(sp))}

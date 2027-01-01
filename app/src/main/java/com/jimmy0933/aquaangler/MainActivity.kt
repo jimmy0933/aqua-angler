@@ -47,7 +47,7 @@ class MainActivity : Activity(), Host, Choreographer.FrameCallback {
         }
         val saved = Save.parse(prefs.getString("s", null), cat); e = Engine(cat, saved ?: Save.fresh(), this); loaded = true
         renderer = Renderer(assets, cat, k.d); root = FrameLayout(this)
-        gl = GLSurfaceView(this).apply { setEGLContextClientVersion(3); setEGLConfigChooser(8, 8, 8, 0, 0, 0); preserveEGLContextOnPause = true; setRenderer(renderer); renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY }
+        gl = GLSurfaceView(this).apply { setEGLContextClientVersion(3); setEGLConfigChooser(8, 8, 8, 0, 16, 0); preserveEGLContextOnPause = true; setRenderer(renderer); renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY }
         renderer.slow = { f -> gl.post { if (root.width > 0) gl.holder.setFixedSize((root.width * f).toInt(), (root.height * f).toInt()) } }
         overlay = Overlay(this, e, k.face); ui = FrameLayout(this)
         for (v in listOf(gl, overlay, ui)) root.addView(v, FrameLayout.LayoutParams(FULL, FULL))
