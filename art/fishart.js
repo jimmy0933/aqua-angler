@@ -210,14 +210,15 @@ const lin2=(c,y0,y1,col)=>{const g=c.createLinearGradient(0,y0,0,y1);g.addColorS
 const TL=230; // 殼長
 function buildTurtle(sp){
   const A=sp.art,R=rng(sp.len*53+sp.id.length),dome=(A.sea?.3:.4)*(A.dome||1),HT=dome*TL,w=TL+60,h=HT+110;
-  const cv=artCv(w,h),c=cv.getContext('2d'),ox=30,rim=HT+34; // 殼左緣 x、殼緣 y
+  const up=A.pat==='gem'?78:34,cv=artCv(w,h+up-34),c=cv.getContext('2d'),ox=30,rim=HT+up,eT=A.round||1.4; // 殼左緣 x、殼緣 y
   // (s 前後 0..1, e 仰角 0..1) → 像素；s=1 為頭側
-  const Q=(s,e)=>{const th=e*1.4;return[ox+TL/2+(s-.5)*TL*Math.pow(Math.cos(th),.78),rim-Math.sin(th)*HT*(A.sea?1-.12*(1-s):1)]};
+  const Q=(s,e)=>{const th=Math.min(1.57,e*eT);return[ox+TL/2+(s-.5)*TL*Math.pow(Math.cos(th),.78),rim-Math.sin(th)*HT*(A.sea?1-.12*(1-s):1)]};
   const poly=(pts,sub=5)=>{c.beginPath();let st=true;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];for(let k=0;k<sub;k++){const q=Q(lerp(a[0],b[0],k/sub),lerp(a[1],b[1],k/sub));st?c.moveTo(...q):c.lineTo(...q);st=false}}c.closePath()};
   // 腹甲
   let g=c.createLinearGradient(0,rim-4,0,rim+26);g.addColorStop(0,'#e9d79a');g.addColorStop(1,'#a88c4e');c.fillStyle=sp.id==='t_dragon'?'#c9a53a':g;c.beginPath();c.ellipse(ox+TL/2,rim+2,TL*.44,22,0,0,7);c.fill();
   if(A.pat==='spike')for(let i=0;i<5;i++){const s=.14+i*.18,q=Q(s,.8);c.fillStyle='#3a3522';c.beginPath();c.moveTo(q[0]-19,q[1]+12);c.quadraticCurveTo(q[0]-12,q[1]-28,q[0]-17,q[1]-34);c.quadraticCurveTo(q[0]+6,q[1]-20,q[0]+21,q[1]+12);c.fill()}
   if(A.pat==='dragon')for(let i=0;i<6;i++){const s=.1+i*.155,q=Q(s,.86);g=c.createLinearGradient(0,q[1]-34,0,q[1]+8);g.addColorStop(0,'#fff0a0');g.addColorStop(1,'#d8952a');c.fillStyle=g;c.beginPath();c.moveTo(q[0]-13,q[1]+12);c.quadraticCurveTo(q[0]-14,q[1]-18,q[0]-20,q[1]-32);c.quadraticCurveTo(q[0]+8,q[1]-18,q[0]+15,q[1]+12);c.fill()}
+  if(A.pat==='gem')for(const[s0,l,w2,a] of [[.2,34,10,-.35],[.34,54,14,-.16],[.5,70,17,.02],[.66,50,14,.2],[.8,32,10,.36]]){const q=Q(s0,.84);c.save();c.translate(q[0],q[1]+14);c.rotate(a);for(const[x0,x1,col] of [[-w2,-w2*.2,'#2f7cd8'],[-w2*.2,w2*.45,'#a8e2fa'],[w2*.45,w2,'#7c62e0']]){c.fillStyle=col;c.beginPath();c.moveTo(x0,0);c.lineTo(x0*.95,-l*.72);c.lineTo(0,-l);c.lineTo(x1*.95,-l*.72);c.lineTo(x1,0);c.fill()}c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.5;c.beginPath();c.moveTo(-w2,0);c.lineTo(-w2*.95,-l*.72);c.lineTo(0,-l);c.lineTo(w2*.95,-l*.72);c.lineTo(w2,0);c.stroke();c.restore()}
   // 殼底
   const sil=()=>{c.beginPath();for(let i=0;i<=30;i++){const q=Q(0,i/30);i?c.lineTo(...q):c.moveTo(...q)}for(let i=30;i>=0;i--)c.lineTo(...Q(1,i/30));c.quadraticCurveTo(ox+TL/2,rim+18,...Q(0,0));c.closePath()};
   c.fillStyle=A.seam;sil();c.fill();c.save();sil();c.clip();
@@ -225,7 +226,9 @@ function buildTurtle(sp){
     if(A.pat==='hawk'&&shape!=='rim')pts=[[s0-.035,em],[s0+.02,e0+m],[s1-m,e0+m],[s1-m,e1-m],[s0+.02,e1-m]];
     const q=Q(sm,em),r=TL*(s1-s0)*.75,base=blend(A.shell,'#000000',R()*.12);
     c.save();poly(pts);c.clip();const gg=c.createRadialGradient(q[0],q[1]-4,2,q[0],q[1],r);gg.addColorStop(0,mix(base,.3));gg.addColorStop(.55,base);gg.addColorStop(1,mix(base,-.4));c.fillStyle=gg;c.fillRect(0,0,w,h);
-    if(A.pat==='star'||A.pat==='ray'||A.pat==='hawk'){const N=A.pat==='star'?(shape==='rim'?4:9):13;for(let a=0;a<N;a++){const an=a/N*6.283+R()*.25,l=r*1.3,wd=A.pat==='star'?.09:.05+R()*.05;c.fillStyle=A.pat==='star'?A.mark:rgba(A.pat==='hawk'?(a%2?'#f4c060':'#3a1606'):(a%2?'#d8c878':'#2c2810'),.62);c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(q[0]+Math.cos(an-wd)*l,q[1]+Math.sin(an-wd)*l);c.lineTo(q[0]+Math.cos(an+wd)*l,q[1]+Math.sin(an+wd)*l);c.fill()}if(A.pat==='star'){c.fillStyle=A.mark;c.beginPath();c.arc(q[0],q[1],5,0,7);c.fill()}}
+    if(A.pat==='gem'){const N=6,cs=['#a8e4fa','#4fb4ee','#2f7cd8','#7c62e0','#3f9ae6','#d884d8'];for(let a=0;a<N;a++){const a0=a/N*6.283+.3,a1=(a+1)/N*6.283+.3;c.fillStyle=rgba(cs[(a+i)%6],.85);c.beginPath();c.moveTo(q[0]+4,q[1]-4);c.lineTo(q[0]+Math.cos(a0)*r*1.6,q[1]+Math.sin(a0)*r*1.6);c.lineTo(q[0]+Math.cos(a1)*r*1.6,q[1]+Math.sin(a1)*r*1.6);c.fill();c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=1.2;c.stroke()}c.fillStyle='rgba(225,248,255,.45)';c.beginPath();for(let a=0;a<6;a++)c.lineTo(q[0]+4+Math.cos(a*1.047+.3)*r*.28,q[1]-4+Math.sin(a*1.047+.3)*r*.24);c.fill()}
+    else if(A.pat==='giant'){for(let k=6;k>0;k--){c.strokeStyle=k%2?'rgba(20,18,14,.34)':'rgba(240,235,220,.2)';c.lineWidth=2.6;c.beginPath();for(let a=0;a<=6;a++)c.lineTo(q[0]+Math.cos(a*1.047)*r*.17*k,q[1]+Math.sin(a*1.047)*r*.14*k);c.stroke()}}
+    else if(A.pat==='star'||A.pat==='ray'||A.pat==='hawk'){const N=A.pat==='star'?(shape==='rim'?4:9):13;for(let a=0;a<N;a++){const an=a/N*6.283+R()*.25,l=r*1.3,wd=A.pat==='star'?.09:.05+R()*.05;c.fillStyle=A.pat==='star'?A.mark:rgba(A.pat==='hawk'?(a%2?'#f4c060':'#3a1606'):(a%2?'#d8c878':'#2c2810'),.62);c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(q[0]+Math.cos(an-wd)*l,q[1]+Math.sin(an-wd)*l);c.lineTo(q[0]+Math.cos(an+wd)*l,q[1]+Math.sin(an+wd)*l);c.fill()}if(A.pat==='star'){c.fillStyle=A.mark;c.beginPath();c.arc(q[0],q[1],5,0,7);c.fill()}}
     else{c.strokeStyle='rgba(0,0,0,.16)';c.lineWidth=1.4;for(let k=1;k<4;k++){c.beginPath();c.ellipse(q[0],q[1],r*.22*k,r*.15*k,0,0,7);c.stroke()}
       if(A.pat==='slider'){c.strokeStyle=rgba(A.mark,.8);c.lineWidth=3;for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(q[0]+k*9-4,q[1]-r);c.quadraticCurveTo(q[0]+k*13+8,q[1],q[0]+k*8,q[1]+r);c.stroke()}}
       if(A.pat==='map'){c.strokeStyle=rgba(A.mark,.75);c.lineWidth=2.4;for(let k=0;k<4;k++){c.beginPath();for(let a=0;a<=14;a++){const an=a/14*6.283,l=r*(.16+k*.2)*(1+.28*Math.sin(an*3+k*2+i));c.lineTo(q[0]+Math.cos(an)*l,q[1]+Math.sin(an)*l*.8)}c.stroke()}}
@@ -253,8 +256,9 @@ function buildTurtle(sp){
   const hd=artCv(130,90),x=hd.getContext('2d');
   skin(x,130,90,x=>{x.beginPath();x.moveTo(0,26);x.quadraticCurveTo(30,28,48,20);x.quadraticCurveTo(78,4,104,18);if(A.beak)x.quadraticCurveTo(124,28,122,50);else x.quadraticCurveTo(121,28,116,42);x.quadraticCurveTo(108,56,84,56);x.quadraticCurveTo(50,58,30,70);x.lineTo(0,74);x.closePath()});
   if(A.ear){x.fillStyle=A.ear;x.beginPath();x.ellipse(66,28,15,5.5,-.12,0,7);x.fill()}
+  if(A.snout){x.fillStyle=mix(A.skin,-.1);x.beginPath();x.moveTo(104,22);x.lineTo(121,27);x.lineTo(121,43);x.lineTo(106,46);x.fill();x.fillStyle=A.snout;x.beginPath();x.ellipse(121,35,6,9.5,0,0,7);x.fill();x.strokeStyle='rgba(90,40,40,.5)';x.lineWidth=1.2;x.stroke();x.fillStyle='rgba(70,24,30,.85)';x.beginPath();x.ellipse(122,31,2,2.4,0,0,7);x.ellipse(122,39,2,2.4,0,0,7);x.fill()}
   if(A.horn){x.fillStyle='#f5d66a';x.strokeStyle='#8a5c12';x.lineWidth=1.5;for(const d of [0,14]){x.beginPath();x.moveTo(70-d,16);x.quadraticCurveTo(58-d,2,38-d,1);x.quadraticCurveTo(52-d,12,60-d,22);x.fill();x.stroke()}x.strokeStyle='#ffe890';x.lineWidth=3;x.lineCap='round';x.beginPath();x.moveTo(108,44);x.quadraticCurveTo(122,56,112,74);x.stroke()}
-  x.strokeStyle='rgba(20,10,5,.65)';x.lineWidth=2.2;x.lineCap='round';x.beginPath();x.moveTo(A.beak?121:115,42);x.quadraticCurveTo(100,47,86,43);x.stroke();x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.arc(A.beak?116:111,28,1.7,0,7);x.fill();
+  x.strokeStyle='rgba(20,10,5,.65)';x.lineWidth=2.2;x.lineCap='round';x.beginPath();x.moveTo(A.beak?121:115,42);x.quadraticCurveTo(100,47,86,43);x.stroke();x.fillStyle='rgba(0,0,0,.55)';if(!A.snout){x.beginPath();x.arc(A.beak?116:111,28,1.7,0,7);x.fill()}
   hdEye(x,91,27,8.4,A.eye||'#d9b84a');
   // 前後肢：根部在左上，向後下伸
   const limb=(l,wd,claw)=>{const q=artCv(l+16,wd+20),z=q.getContext('2d');skin(z,l+16,wd+20,z=>{z.beginPath();if(A.sea){z.moveTo(4,10);z.bezierCurveTo(l*.4,-2,l*.85,wd*.2,l+4,wd+4);z.bezierCurveTo(l*.75,wd*.95,l*.35,wd*1.15,4,wd*.85)}else{z.moveTo(4,8);z.bezierCurveTo(l*.4,2,l*.75,4,l,wd*.28);z.quadraticCurveTo(l+8,wd*.7,l*.88,wd);z.bezierCurveTo(l*.6,wd*1.02,l*.3,wd*.95,4,wd*.8)}z.closePath()});

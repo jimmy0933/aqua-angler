@@ -88,6 +88,30 @@ const SP=[
  {id:'oar',name:'皇帶魚',r:4,len:46,spd:24,glow:'#ff9a8a',art:{t:'oar',c:['#93a8c0','#dfe9f4','#ffffff'],f:['#ff3f2e','#ff9a7a'],shine:1,pat:'oar'}},
  {id:'t_fire',name:'火焰龜',r:4,kind:'turtle',len:31,spd:18,glow:'#ff7a2a',art:{shell:'#3a1a16',seam:'#ff8a1e',skin:'#7a2416',mark:'#ffb53a',pat:'lava',legs:1,horn:1,dome:1.15,eye:'#ffe04a'}},
 ];
+// 第四批
+SP.push(
+ {id:'mackerel',name:'鯖魚',r:0,len:18,spd:60,art:{t:'mackerel',c:['#1c5a78','#8fc4cc','#f8fcfa'],f:['#4a7c8c','#a8c8cc'],pat:'mackerel',shine:1}},
+ {id:'rummy',name:'紅鼻剪刀',r:0,len:11,spd:56,art:{t:'rummy',c:['#8a9a7a','#dfe6d2','#ffffff'],f:['#eef2ea','#ffffff'],pat:'rummy'}},
+ {id:'glasscat',name:'玻璃貓魚',r:0,len:14,spd:40,art:{t:'glasscat',c:['#a8c8d4','#d8ecf2','#f4fcff'],f:['#d4e8f0','#f4fcff'],pat:'glasscat'}},
+ {id:'paradise',name:'蓋斑鬥魚',r:1,len:14,spd:36,art:{t:'paradise',c:['#a8321a','#e8683a','#ffb48a'],f:['#e04a2a','#4fc0e0'],sc:.05,pat:'paradise',iris:'#ffb04a'}},
+ {id:'cloach',name:'三間鼠',r:1,len:16,spd:38,art:{t:'cloach',c:['#d8780e','#ffae2e','#ffe0a0'],f:['#e8301a','#ff7a4a'],pat:'cloach'}},
+ {id:'bigeye',name:'紅目鰱',r:1,len:16,spd:34,art:{t:'bigeye',c:['#a80f1c','#e8323a','#ffb0a4'],f:['#d8202c','#ff8478'],sc:.042,pat:'bigeye',iris:'#ff5a3a'}},
+ {id:'grouper',name:'石斑魚',r:1,len:26,spd:26,art:{t:'grouper',c:['#6a4426','#b88a5a','#ecd6b4'],f:['#8a5c36','#c89a68'],sc:.04,pat:'grouper'}},
+ {id:'t_yellow',name:'柴棺龜',r:1,kind:'turtle',len:20,spd:17,art:{shell:'#8a5a2a',seam:'#3a2210',skin:'#6a6a34',mark:'#ffe04a',ear:'#ffd21f',round:1.54,pat:'scute',head:'lines'}},
+ {id:'formosa',name:'櫻花鉤吻鮭',r:2,len:21,spd:46,art:{t:'formosa',c:['#4a5c34','#b4b47a','#fdf4dc'],f:['#c89a5a','#ffd8a0'],sc:.036,pat:'formosa'}},
+ {id:'piranha',name:'食人魚',r:2,len:18,spd:46,art:{t:'piranha',c:['#3a4c60','#8aa0b0','#d8dcd8'],f:['#4a5a68','#e0583a'],sc:.04,shine:1,pat:'piranha',iris:'#ff4a2a'}},
+ {id:'queen',name:'女王神仙',r:2,len:21,spd:28,art:{t:'queen',c:['#2a8ac0','#8ad04a','#ffe04a'],f:['#ffb81f','#ffe45a'],tailc:['#ffd21f','#fff08a'],sc:.05,pat:'queen',iris:'#ffc83a'}},
+ {id:'axolotl',name:'六角恐龍',r:2,len:22,spd:20,art:{t:'axolotl',c:['#f09ab0','#ffc4d0','#fff0f2'],f:['#ffb0c4','#ffe4ec'],pat:'axolotl',iris:'#3a2430'}},
+ {id:'t_pig',name:'豬鼻龜',r:2,kind:'turtle',len:24,spd:22,art:{shell:'#7a8272',seam:'#4a5246',skin:'#727c70',mark:'#d8dccc',pat:'soft',sea:1,snout:'#f0b0a8'}},
+ {id:'tuna',name:'黑鮪魚',r:3,len:35,spd:60,art:{t:'tuna',solid:1,c:['#0c1c40','#3a5f94','#f0f6fa'],f:['#1c3058','#34507c'],pat:'tuna',shine:1}},
+ {id:'zshark',name:'豹紋鯊',r:3,len:37,spd:30,art:{t:'zshark',solid:1,c:['#b08a4a','#e2c684','#fffaea'],f:['#c09a58','#dcbc7c'],pat:'zshark',iris:'#5a4a30'}},
+ {id:'eel',name:'電鰻',r:3,len:36,spd:26,glow:'#6fe8ff',art:{t:'eel',c:['#1c2a30','#3f565c','#8a9a88'],f:['#2c4048','#4f8088'],pat:'eel',iris:'#8ff4ff'}},
+ {id:'t_giant',name:'象龜',r:3,kind:'turtle',len:34,spd:10,art:{shell:'#6e6a62',seam:'#2c2a26',skin:'#8a857a',mark:'#b8b2a2',pat:'giant',legs:1,beak:1,dome:1.45,round:1.55}},
+ {id:'dunk',name:'鄧氏魚',r:4,len:46,spd:30,glow:'#9ad8b0',art:{t:'dunk',solid:1,c:['#2f4a48','#6f8f80','#dce4cc'],f:['#3f5c58','#6c8a80'],pat:'dunk',iris:'#ffb84a'}},
+ {id:'sakura',name:'櫻花仙子魚',r:4,len:25,spd:28,glow:'#ffa8cc',art:{t:'sakura',c:['#e0588e','#ff9cc0','#fff0f6'],f:['#ff86b4','#ffe2ee'],sc:.045,shine:1,pat:'sakura',iris:'#d84a8a'}},
+ {id:'t_crystal',name:'水晶龜',r:4,kind:'turtle',len:31,spd:18,glow:'#a8e8ff',art:{shell:'#58b8ee',seam:'#a8dcf4',skin:'#5f86c8',mark:'#e4f6ff',pat:'gem',legs:1,dome:1.1,round:1.54,eye:'#c88aff'}},
+);
+SP.sort((a,b)=>a.r-b.r);
 const FACTS={goldfish:'金魚是人類養了一千多年的小魚喔！',guppy:'孔雀魚很愛生寶寶，寶寶一出生就會游泳！',zebra:'斑馬魚身上有條紋，像小斑馬一樣。',t_grass:'草龜喜歡曬太陽，什麼東西都吃。',
  clown:'小丑魚住在海葵裡，海葵是牠的保護傘。',angel:'神仙魚的身體像三角形，游起來好優雅。',tang:'藍倒吊是藍色的，尾巴黃黃的，好漂亮。',t_red:'巴西龜耳朵旁邊有紅色條紋，所以又叫紅耳龜。',
  puffer:'河豚生氣的時候，會把肚子鼓得圓滾滾！',betta:'鬥魚的尾巴像漂亮的裙子，會張得開開的。',lion:'獅子魚背上有長長的刺，要小心不要碰到喔。',t_star:'星龜的殼上有星星一樣的花紋。',
@@ -112,4 +136,10 @@ Object.assign(FACTS,{
  flounder:'比目魚的兩隻眼睛都長在同一邊，躺在沙子上別人看不見。',porcu:'刺河豚生氣的時候，會變成一顆刺刺球。',hatchet:'斧頭魚的肚子圓圓凸凸的，像一把小斧頭。',napoleon:'蘇眉魚的額頭鼓鼓的，好像戴了一頂帽子。',t_soft:'鱉的殼軟軟的，鼻子長長的像吸管。',
  gar:'鱷魚火箭的嘴巴長長的，好像鱷魚。',seadragon:'葉海龍長得像海草，躲起來都找不到。',manta:'鬼蝠魟很大很溫柔，游泳像在海裡飛。',hammer:'錘頭鯊的頭像一把鐵鎚，眼睛長在兩邊。',
  whitesh:'大白鯊是很厲害的游泳高手，鼻子非常靈。',oar:'皇帶魚長得像一條銀色的長絲帶，頭上有紅紅的皇冠。',t_fire:'火焰龜的殼熱呼呼的，像小火山一樣會發光。'});
+Object.assign(FACTS,{
+ mackerel:'鯖魚背上有波浪花紋，喜歡一大群一起游。',rummy:'紅鼻剪刀的鼻子紅紅的，尾巴一開一合像剪刀。',glasscat:'玻璃貓魚的身體透明透明的，看得到裡面的骨頭！',
+ paradise:'蓋斑鬥魚是台灣的魚，爸爸會吐泡泡做窩，照顧寶寶。',cloach:'三間鼠身上有三條黑黑的帶子，睡覺會躺著睡。',bigeye:'紅目鰱眼睛大大的，晚上也看得清楚。',grouper:'石斑魚嘴巴很大，喜歡躲在石頭洞裡。',t_yellow:'柴棺龜住在台灣，頭旁邊有一條黃黃的線。',
+ formosa:'櫻花鉤吻鮭是台灣的國寶魚，住在高山上冰冰涼涼的溪裡。',piranha:'食人魚牙齒尖尖的，可是膽子很小，喜歡大家擠在一起。',queen:'女王神仙頭上有一個藍色圓圈，像戴著皇冠。',axolotl:'六角恐龍不是魚，也不是恐龍，牠是蠑螈，頭上的羽毛用來呼吸。',t_pig:'豬鼻龜的鼻子像小豬，腳像船槳，很會游泳。',
+ tuna:'黑鮪魚一輩子都在游泳，連睡覺也不會停下來。',zshark:'豹紋鯊身上有豹子的斑點，個性很溫和，喜歡在沙子上休息。',eel:'電鰻會放電，滋滋滋！我們不可以摸牠喔。',t_giant:'象龜是最大的陸龜，走路慢慢的，可以活一百多歲。',
+ dunk:'鄧氏魚比恐龍還要早出現，頭上穿著硬硬的盔甲。',sakura:'櫻花仙子魚游過的地方，好像會飄下粉紅色的花瓣。',t_crystal:'水晶龜背著亮晶晶的水晶，像一座會走路的寶石山。'});
 SP.forEach(s=>s.fact=FACTS[s.id]);
