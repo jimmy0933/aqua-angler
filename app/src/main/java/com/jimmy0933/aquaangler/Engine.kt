@@ -100,20 +100,22 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
             // 游一下、滑一下
             var sp = base * e.sv * (.82f + .3f * sin(T * .8f + e.sc * 90))
             if (tg != null) {
-                tx = tg.x; ty = tg.y; sp *= 2.2f
-                if (hypot(tx - e.x, ty - e.y) < L * .42f + 6) { foods.remove(tg); eat(e) }
+                // 靠牆或落到砂底的飼料，游到最近搆得到的地方就能吃
+                val m = min(L * .5f, W * .3f); tx = clamp(tg.x, m, W - m); ty = clamp(tg.y, topY(), floor + 44); sp = max(sp * 2.2f, 62 * scale)
+                val near = hypot(tx - e.x, ty - e.y); sp *= clamp(near / 70, .4f, 1f)
+                if (near < max(16f, L * .42f + 6)) { foods.remove(tg); eat(e) }
             } else if (e.mate > 0) { tx = W * .5f + e.side * L * .55f; ty = floor + 16 * u - 60 * k; sp *= 1.8f; e.mate -= dt }
             else if (e.tm <= 0 || hypot(tx - e.x, ty - e.y) < 14) pick(e)
-            val dx = tx - e.x; val dy = ty - e.y; val d = max(.01f, hypot(dx, dy)); var vx = dx / d * sp; var vy = dy / d * sp * .7f
+            val dx = tx - e.x; val dy = ty - e.y; val d = max(.01f, hypot(dx, dy)); var vx = dx / d * sp; var vy = dy / d * sp * if (tg != null) 1f else .7f
             for (o in ents) {
                 if (o === e) continue
                 val ox = e.x - o.x; val oy = (e.y - o.y) * 1.4f; val od = hypot(ox, oy); val md = (L + sizeOf(o)) * .42f
                 if (od < md && od > .01f) { val q = sp * .6f * (1 - od / md); vx += ox / od * q; vy += oy / od * q }
             }
-            val kk = min(1f, dt * 1.8f); e.vx += (vx - e.vx) * kk; e.vy += (vy - e.vy) * kk; e.x += e.vx * dt; e.y += e.vy * dt
+            val kk = min(1f, dt * if (tg != null) 4.5f else 1.8f); e.vx += (vx - e.vx) * kk; e.vy += (vy - e.vy) * kk; e.x += e.vx * dt; e.y += e.vy * dt
             val m = min(L * .5f, W * .3f)
             if (e.x < m) { e.x = m; e.vx = abs(e.vx) }; if (e.x > W - m) { e.x = W - m; e.vx = -abs(e.vx) }
-            val yt = topY(); val yb = floor + (if (e.sp.turtle) 34 else 12) + e.z * 16
+            val yt = topY(); val yb = if (tg != null) floor + 44 else floor + (if (e.sp.turtle) 34 else 12) + e.z * 16
             if (e.y < yt) { e.y = yt; e.vy = abs(e.vy) }; if (e.y > yb) { e.y = yb; e.vy = -abs(e.vy) * .5f }
             val mv = hypot(e.vx, e.vy) / base
             if (abs(e.vx) > 5) e.dir = if (e.vx > 0) 1 else -1
@@ -380,7 +382,7 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
         if (fishing) { pulling = true; gx = x; gy = y; pullDy = 0f; gDone = false; return }
         fishAt(x, y)?.let { e -> e.lbl = 2.6f; host.sfx(Snd.CLICK); host.say("我是${e.sp.name}。" + if (e.f.g < 1) "我還是寶寶，要多吃東西長大喔！" else e.sp.fact); return }
         if (foods.size >= 14) return
-        host.sfx(Snd.DROP); repeat(3) { foods.add(Food(x + rnd(-14f, 14f), max(16f, y) + rnd(0f, 8f))) }
+        host.sfx(Snd.DROP); repeat(3) { foods.add(Food(clamp(x + rnd(-14f, 14f), 14f, W - 14), max(16f, y) + rnd(0f, 8f))) }
     }
     fun moveTo(x: Float, y: Float) {
         if (feed.drag >= 0) { feed.dx = x; feed.dy = y }

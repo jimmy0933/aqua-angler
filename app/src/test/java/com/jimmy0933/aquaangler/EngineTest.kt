@@ -5,6 +5,7 @@ import org.junit.Test
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.min
 
 /** 不需要手機，直接讓引擎把整個遊戲流程跑過一遍 */
 class EngineTest {
@@ -29,6 +30,11 @@ class EngineTest {
     @Test fun feedingGrowsFishAndEarnsCoins() {
         val e = engine(); repeat(40) { if (e.s.fishes[0].g < 1) { e.ents[0].full = 0f; e.ents[0].lbl = 0f; e.foods.add(Food(e.ents[0].x + 60, e.ents[0].y)); e.run(6f) } }
         assertEquals(1f, e.s.fishes[0].g); assertTrue(e.s.coins >= 5); assertTrue(log.said.any { "長大了" in it }); assertTrue(log.saves > 0)
+    }
+    @Test fun foodAtTheEdgesIsReachable() {
+        for (id in cat.all.map { it.id }) for (g in listOf(.1f, 1f)) for (x in listOf(2f, 358f)) for (y in listOf(20f, 900f)) {
+            val s = Save.fresh(); s.fishes.clear(); s.fishes.add(Fish(id, g)); val e = engine(s); e.ents[0].x = 180f; e.ents[0].y = 300f; e.foods.add(Food(x, min(y, e.floor + 42))); e.run(25f); assertTrue("$id $g $x $y", s.coins > 0)
+        }
     }
     @Test fun babiesAreSmall() {
         for (sp in cat.all) { val a = Ent(Fish(sp.id, .2f), sp); val b = Ent(Fish(sp.id, 1f), sp); val e = engine(); assertTrue(e.sizeOf(a) < e.sizeOf(b) * .5f + 3) }
