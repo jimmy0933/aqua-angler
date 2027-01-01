@@ -34,12 +34,20 @@ class Ent(val f: Fish, val sp: Species) {
     var ang = 0f; var tx = 0f; var ty = 0f; var tm = 0f; var full = 0f; var fedAt = -999f; var ph = rnd(0f, 90f)
     val sc = rnd(.94f, 1.1f); var sw = 1f; val sv = rnd(.85f, 1.15f); var lbl = 0f
     var want = -1; var wantT = 0f; var next = 0f; var shake = 0f; var guest = false; var mate = 0f; var side = 0f
+    val face = Face(); val stroke = Stroke(sp)
+    var act = Act.SWIM; var actT = rnd(1f, 6f); var buddy: Ent? = null
+    var cam = 0f            // 轉向鏡頭的程度
+    var greet = 0f          // 被摸到，正在打招呼
+    var duck = 0f           // 烏龜縮頭
+    var nose = 0f           // 低頭啄沙子
+    var hover = 0f          // 停在原地、靠胸鰭撥水的程度
+    var pec = rnd(0f, 9f); var wig = 0f
 }
 class Food(var x: Float, var y: Float) { val k = Random.nextFloat(); var age = 0f }
 class Bub(var x: Float, var y: Float, val r: Float, val v: Float, val heart: Boolean = false) { val ph = rnd(0f, 9f) }
 class Txt(var x: Float, var y: Float, val s: String, val col: Int, var t: Float) { val t0 = t }
 class Drop(var x: Float, var y: Float, var vx: Float, var vy: Float, val r: Float)
-class Wild(val sp: Species, var x: Float, var y: Float, val d: Int, val v: Float, val k: Float) { var ph = rnd(0f, 90f) }
+class Wild(val sp: Species, var x: Float, var y: Float, val d: Int, val v: Float, val k: Float) { var ph = rnd(0f, 90f); val face = Face(); val stroke = Stroke(sp) }
 class Jelly(var x: Float, val y: Float, val r: Float, val col: Int) { val ph = rnd(0f, 9f) }
 class Dust(var x: Float, var y: Float, val r: Float, val v: Float) { val ph = rnd(0f, 9f) }
 
@@ -76,12 +84,30 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
         val lo = if (e.sp.turtle) H * .36f else topY() + 14
         e.tx = rnd(40f, W - 40); e.ty = rnd(lo, max(lo + 20, floor + if (e.sp.turtle) 26 else 4)); e.tm = rnd(2.5f, 7f)
     }
+    /** 決定接下來做什麼 */
+    private fun decide(e: Ent) {
+        e.act = Act.SWIM; e.buddy = null; e.actT = rnd(4f, 10f); pick(e); if (feed.on || e.mate > 0) return
+        val pals = ents.filter { it !== e && it.buddy !== e && it.act != Act.REST }; val q = Random.nextFloat()
+        when {
+            q < .15f -> { e.act = Act.REST; e.actT = rnd(3f, 6.5f); if (chance(.5f)) e.face.feel(Mood.SLEEPY, e.actT, Mood.CALM); if (chance(.35f)) e.face.yawn() }
+            q < .29f -> { e.act = Act.CURIOUS; e.actT = rnd(3f, 5f); if (chance(.4f)) e.face.feel(Mood.HAPPY, 2f) }
+            q < .41f -> { e.act = Act.NIBBLE; e.actT = rnd(5f, 9f); e.tx = clamp(e.x + rnd(-120f, 120f), 50f, max(51f, W - 50)); e.ty = floor + 6 + e.z * 14 }
+            q < .57f && pals.isNotEmpty() -> { e.act = Act.FOLLOW; e.actT = rnd(5f, 10f); e.buddy = (pals.filter { it.sp === e.sp }.ifEmpty { pals }).random() }
+            q < .65f && pals.isNotEmpty() && !e.sp.turtle -> { val b = pals.random(); e.act = Act.PLAY; e.actT = rnd(2.5f, 4f); e.buddy = b; e.face.feel(Mood.EXCITED, e.actT, Mood.HAPPY, 1.6f); b.act = Act.SWIM; b.buddy = null; pick(b); b.actT = e.actT; b.face.feel(Mood.EXCITED, e.actT, Mood.HAPPY, 1.6f) }
+        }
+    }
+    /** 被小朋友摸到：烏龜先縮頭再探出來，魚轉過來笑著扭一扭 */
+    private fun poke(e: Ent) {
+        e.greet = 2.8f; e.face.talk = 2.6f; e.act = Act.SWIM; e.buddy = null; e.actT = 3f
+        if (e.sp.turtle) e.face.feel(Mood.SURPRISED, .7f, Mood.HAPPY, 2.2f) else { e.wig = 1f; e.face.feel(Mood.HAPPY, 2.8f) }
+        repeat(3) { bubbles.add(Bub(e.x + e.dir * sizeOf(e) * .3f, e.y, rnd(2f, 4.5f), rnd(35f, 70f))) }
+    }
     fun float(x: Float, y: Float, t: String, col: Int = -1, d: Float = 1.4f) { floats.add(Txt(x, y, t, col, d)) }
     fun babyName(e: Ent) = e.sp.name + if (e.f.g < 1) "寶寶" else ""
 
     private fun eat(e: Ent) {
         val g = if (nursery) 1 else e.sp.r + 1
-        e.full = if (nursery) rnd(8f, 14f) else rnd(25f, 40f); e.fedAt = T; s.coins += g
+        e.full = if (nursery) rnd(8f, 14f) else rnd(25f, 40f); e.fedAt = T; s.coins += g; e.face.chew = 1.1f; e.face.feel(Mood.EXCITED, .9f, Mood.HAPPY, 2.4f); e.wig = .6f
         float(e.x, e.y - 18, "+$g", GOLD); host.sfx(Snd.COIN); if (chance(.3f)) host.say("好好吃！", true)
         if (e.f.g < 1) {
             e.f.g = min(1f, e.f.g + .1f); if (e.f.g > .995f) e.f.g = 1f
@@ -97,15 +123,31 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
             val L = sizeOf(e); var tg: Food? = null
             if (e.full <= 0) tg = foods.minByOrNull { hypot(it.x - e.x, it.y - e.y) }
             var tx = e.tx; var ty = e.ty; val base = e.sp.spd * scale * .8f
-            // 游一下、滑一下
-            var sp = base * e.sv * (.82f + .3f * sin(T * .8f + e.sc * 90))
+            e.actT -= dt; e.greet -= dt; e.wig = max(0f, e.wig - dt * .7f)
+            if (e.want < 0 && e.greet <= 0 && e.actT <= 0) decide(e)
+            val busy = tg != null || e.mate > 0; e.stroke.step(dt, busy)
+            var sp = base * e.sv * e.stroke.thr; var cam = 0f; var nose = 0f
             if (tg != null) {
                 // 靠牆或落到砂底的飼料，游到最近搆得到的地方就能吃
                 val m = min(L * .5f, W * .3f); tx = clamp(tg.x, m, W - m); ty = clamp(tg.y, topY(), floor + 44); sp = max(sp * 2.2f, 62 * scale)
                 val near = hypot(tx - e.x, ty - e.y); sp *= clamp(near / 70, .4f, 1f)
                 if (near < max(16f, L * .42f + 6)) { foods.remove(tg); eat(e) }
             } else if (e.mate > 0) { tx = W * .5f + e.side * L * .55f; ty = floor + 16 * u - 60 * k; sp *= 1.8f; e.mate -= dt }
-            else if (e.tm <= 0 || hypot(tx - e.x, ty - e.y) < 14) pick(e)
+            else if (e.greet > 0) { sp *= .12f; cam = 1f }
+            else {
+                val b = e.buddy; val near = hypot(tx - e.x, ty - e.y)
+                when {
+                    b != null && b in ents -> { // 跟在後面一點；追著玩就快很多
+                        val play = e.act == Act.PLAY; tx = b.x - b.dir * (sizeOf(b) + L) * .45f; ty = b.y + (e.z - .5f) * 50
+                        sp = if (play) max(sp * 2f, 50 * scale) else max(sp, hypot(b.vx, b.vy) * 1.15f) * clamp(hypot(tx - e.x, ty - e.y) / 50, .25f, 1.25f)
+                    }
+                    e.act == Act.REST -> sp *= .1f
+                    e.act == Act.CURIOUS -> { sp *= .22f; cam = 1f }
+                    e.act == Act.NIBBLE -> if (near < 18 || e.y > floor - 4 && near < 40) { sp *= .08f; nose = 1f; if (e.face.chew <= 0 && chance(dt * 1.6f)) e.face.chew = .6f }
+                    e.tm <= 0 || near < 14 -> pick(e)
+                }
+                if (ents.any { it.act == Act.PLAY && it.buddy === e }) sp *= 1.9f
+            }
             val dx = tx - e.x; val dy = ty - e.y; val d = max(.01f, hypot(dx, dy)); var vx = dx / d * sp; var vy = dy / d * sp * if (tg != null) 1f else .7f
             for (o in ents) {
                 if (o === e) continue
@@ -118,13 +160,19 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
             val yt = topY(); val yb = if (tg != null) floor + 44 else floor + (if (e.sp.turtle) 34 else 12) + e.z * 16
             if (e.y < yt) { e.y = yt; e.vy = abs(e.vy) }; if (e.y > yb) { e.y = yb; e.vy = -abs(e.vy) * .5f }
             val mv = hypot(e.vx, e.vy) / base
-            if (abs(e.vx) > 5) e.dir = if (e.vx > 0) 1 else -1
+            if (abs(e.vx) > 5 && cam == 0f) e.dir = if (e.vx > 0) 1 else -1
             // 轉身：真的繞過去，身體跟著彎
-            val goal = if (e.dir > 0) 0f else -PI.toFloat(); val want = clamp((goal - e.yaw) * 7f, -6.5f, 6.5f)
+            e.cam += (cam - e.cam) * min(1f, dt * 2.5f); e.nose += (nose - e.nose) * min(1f, dt * 4)
+            val goal = if (e.dir > 0) -.85f * e.cam else -PI.toFloat() + .85f * e.cam; val want = clamp((goal - e.yaw) * 7f, -6.5f, 6.5f)
             e.yawV += (want - e.yawV) * min(1f, dt * 12); e.yaw = clamp(e.yaw + e.yawV * dt, -PI.toFloat() - .05f, .05f)
-            val tilt = clamp(atan2(e.vy, max(abs(e.vx), 14f)), -.45f, .45f); e.ang += (-tilt * e.dir - e.ang) * min(1f, dt * 5)
-            e.sw = .4f + min(1.2f, mv) * .7f
-            e.ph += dt * (.5f + min(2f, mv)) * waveRate(e.sp, L)
+            val tilt = clamp(atan2(e.vy, max(abs(e.vx), 14f)), -.45f, .45f) + e.nose * (.5f + .1f * sin(T * 7)); e.ang += (-tilt * e.dir - e.ang) * min(1f, dt * 5)
+            // 出力和轉身時尾巴擺得大，滑行時幾乎不動；停著時改用胸鰭撥水
+            val go = min(1.3f, mv); val sw = (.22f + go * .75f) * (.15f + .85f * e.stroke.beat) + min(.5f, abs(e.yawV) * .14f) + e.wig * .6f
+            e.sw += (sw - e.sw) * min(1f, dt * 7)
+            e.ph += dt * (.35f + min(2f, mv) * (.45f + .6f * e.stroke.beat) + e.wig * 1.6f) * waveRate(e.sp, L)
+            e.hover += (clamp(1.15f - mv * 1.1f, 0f, 1f) - e.hover) * min(1f, dt * 3); e.pec += dt * (2.5f + e.hover * 4 + e.wig * 8)
+            e.duck += ((if (e.sp.turtle && e.greet > 2.1f) 1f else 0f) - e.duck) * min(1f, dt * if (e.greet > 2.1f) 14f else 3f)
+            look(e, tg, dt)
         }
         var i = 0
         while (i < foods.size) { val f = foods[i]; f.y = min(floor + 22 + f.k * 20, f.y + 26 * dt); f.x += sin(T * 2 + f.k * 9) * 5 * dt; f.age += dt; if (f.age >= 30) foods.removeAt(i) else i++ }
@@ -136,6 +184,23 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
         }
         breedT -= dt; if (breedT <= 0) { breedT = rnd(45f, 75f); if (!feed.on && !nursery) tryBreed() }
         if (nursery) stepNursery(dt)
+    }
+
+    /** 眼睛看哪裡：食物、手上的飼料、朋友、小朋友，都沒有就隨便看 */
+    private fun look(e: Ent, tg: Food?, dt: Float) {
+        val f = e.face; val b = e.buddy; val c = tg ?: foods.minByOrNull { hypot(it.x - e.x, it.y - e.y) }?.takeIf { hypot(it.x - e.x, it.y - e.y) < 130 }
+        if (tg != null) {
+            if (f.mood != Mood.EXCITED && f.chew <= 0) f.feel(Mood.EXCITED, .5f)
+            if (hypot(tg.x - e.x, tg.y - e.y) < sizeOf(e) * .5f + 34) f.feel(Mood.SURPRISED, .25f) // 張大嘴準備吃
+        }
+        when {
+            e.want >= 0 && feed.drag >= 0 -> f.stepToward(dt, feed.dx - e.x, feed.dy - e.y, e.yaw)
+            c != null -> f.stepToward(dt, c.x - e.x, c.y - e.y, e.yaw)
+            e.greet > 0 || e.cam > .5f -> f.step(dt, .5f, .05f)
+            e.nose > .4f -> f.step(dt, .5f, -.7f)
+            b != null -> f.stepToward(dt, b.x - e.x, b.y - e.y, e.yaw)
+            else -> f.step(dt, Float.NaN, 0f)
+        }
     }
 
     fun waveRate(sp: Species, L: Float) = if (sp.turtle) 1f else 5.4f - clamp(L, 30f, 140f) * .018f
@@ -303,6 +368,7 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
         }
     }
 
+    val hookFace = Face()
     private fun splash(x: Float, y: Float) { repeat(22) { drops.add(Drop(x, y, rnd(-70f, 70f), -rnd(70f, 210f), rnd(1.4f, 4f))) } }
     private fun initWilds() {
         val pool = cat.all.filter { it.r <= 2 }; wilds.clear()
@@ -311,7 +377,9 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
     }
     private fun stepSea(dt: Float) {
         stepFishing(dt); val m = 130 * scale
-        for (w in wilds) { w.x += w.d * w.v * dt; w.ph += dt * 5; if (w.x > W + m) w.x = -m; if (w.x < -m) w.x = W + m }
+        if (line == Line.BITE) { if (hookFace.mood != Mood.SURPRISED) hookFace.feel(Mood.SURPRISED, 20f) } else if (line == Line.WAIT && tm < 1.2f) { if (hookFace.mood != Mood.EXCITED) hookFace.feel(Mood.EXCITED, 3f) } else if (hookFace.mood != Mood.CALM) hookFace.feel(Mood.CALM, 1f)
+        hookFace.stepToward(dt, lx - wx0, hy - wy, if (wd > 0) 0f else PI.toFloat())
+        for (w in wilds) { w.stroke.step(dt, false); w.x += w.d * w.v * w.stroke.thr * dt; w.ph += dt * (2 + 3.5f * w.stroke.beat); w.face.step(dt, Float.NaN, 0f); if (w.x > W + m) w.x = -m; if (w.x < -m) w.x = W + m }
         for (d in drops) { d.vy += 430 * dt; d.x += d.vx * dt; d.y += d.vy * dt }; drops.removeAll { it.vy > 0 && it.y > fs + 2 }
         airT -= dt; if (airT <= 0) { airT = rnd(.5f, 1.4f); bubbles.add(Bub(rnd(0f, W), floor + 10, rnd(1.4f, 4.4f), rnd(35f, 70f))) }
     }
@@ -351,10 +419,10 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
     private fun give(e: Ent, type: Int) {
         if (feed.cd > 0 || e.want < 0) return
         if (e.want == type) {
-            feed.combo++; feed.best = max(feed.best, feed.combo); val q = 10 + if (feed.combo > 1) feed.combo * 2 else 0; feed.score += q; e.want = -1; e.next = T + rnd(.8f, 2f); e.fedAt = T; e.full = 20f
+            feed.combo++; feed.best = max(feed.best, feed.combo); val q = 10 + if (feed.combo > 1) feed.combo * 2 else 0; feed.score += q; e.want = -1; e.next = T + rnd(.8f, 2f); e.fedAt = T; e.full = 20f; e.face.chew = 1f; e.face.feel(Mood.EXCITED, .8f, Mood.HAPPY, 1.8f); e.wig = .8f
             float(e.x, e.y - 24, "+$q", GOLD); host.sfx(Snd.COIN); if (!e.guest && e.f.g < 1) e.f.g = min(1f, e.f.g + .04f)
             if (feed.combo == 5 || feed.combo == 10) host.say("太棒了！連續答對${feed.combo}次！", true) else if (chance(.25f)) host.say(arrayOf("好好吃！", "謝謝你！", "哇，好好吃！").random(), true)
-        } else { feed.combo = 0; e.shake = .5f; float(e.x, e.y - 24, "不是這個～", 0xFFFFD0C8.toInt()); host.sfx(Snd.FAIL); host.say("我不要這個喔", true) }
+        } else { feed.combo = 0; e.shake = .5f; e.face.feel(Mood.GRUMPY, 1.4f); float(e.x, e.y - 24, "不是這個～", 0xFFFFD0C8.toInt()); host.sfx(Snd.FAIL); host.say("我不要這個喔", true) }
     }
     private fun stepFeed(dt: Float) {
         if (feed.cd > 0) {
@@ -364,8 +432,8 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
         feed.t -= dt; if (feed.t <= 0) { endFeed(false); return }
         var n = ents.count { it.want >= 0 }
         for (e in ents) {
-            if (e.want >= 0) { e.wantT -= dt; if (e.wantT <= 0) { e.want = -1; e.next = T + 1.2f; feed.combo = 0; float(e.x, e.y - 24, "好餓喔…", 0xFFD6ECFF.toInt()); n-- } }
-            else if (T > e.next && n < 3 && e.x > 40 && e.x < W - 40) { e.want = Random.nextInt(3); e.wantT = 8f; n++ }
+            if (e.want >= 0) { e.wantT -= dt; if (e.wantT <= 0) { e.face.feel(Mood.SAD, 2f); e.want = -1; e.next = T + 1.2f; feed.combo = 0; float(e.x, e.y - 24, "好餓喔…", 0xFFD6ECFF.toInt()); n-- } }
+            else if (T > e.next && n < 3 && e.x > 40 && e.x < W - 40) { e.want = Random.nextInt(3); e.wantT = 8f; e.face.feel(Mood.EXCITED, 8f); n++ }
         }
     }
 
@@ -380,7 +448,7 @@ class Engine(val cat: Catalog, var s: Save, val host: Host) {
             wantAt(x, y)?.let { give(it, feed.sel) }; return
         }
         if (fishing) { pulling = true; gx = x; gy = y; pullDy = 0f; gDone = false; return }
-        fishAt(x, y)?.let { e -> e.lbl = 2.6f; host.sfx(Snd.CLICK); host.say("我是${e.sp.name}。" + if (e.f.g < 1) "我還是寶寶，要多吃東西長大喔！" else e.sp.fact); return }
+        fishAt(x, y)?.let { e -> e.lbl = 2.6f; poke(e); host.sfx(Snd.CLICK); host.say("我是${e.sp.name}。" + if (e.f.g < 1) "我還是寶寶，要多吃東西長大喔！" else e.sp.fact); return }
         if (foods.size >= 14) return
         host.sfx(Snd.DROP); repeat(3) { foods.add(Food(clamp(x + rnd(-14f, 14f), 14f, W - 14), max(16f, y) + rnd(0f, 8f))) }
     }

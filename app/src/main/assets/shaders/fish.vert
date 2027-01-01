@@ -12,10 +12,11 @@ uniform vec4 uWave;   // 相位、擺幅、鰭飄動、轉身彎曲
 uniform vec2 uD;      // 這條魚在深度緩衝裡的位置與範圍
 uniform float uYaw;
 uniform vec2 uRes;
-out vec2 vUV; out vec2 vW; out vec3 vR; out float vH;
+out vec2 vUV; out vec2 vW; out vec3 vR; out float vH; out vec2 vQ; flat out vec2 vK; // 局部座標；局部→貼圖的比例
 const float CB=.9835,SB=.181; // 鏡頭略高，看得到一點背
 void main(){
   vec2 q=mix(uRect.xy,uRect.zw,aP.xy);
+  vQ=q; vK=(uUV.zw-uUV.xy)/(uRect.zw-uRect.xy)*vec2(1.,-1.);
   vec2 p=uO+vec2(uM.x*q.x+uM.z*q.y,uM.y*q.x+uM.w*q.y);
   float u=.45-p.x,up=max(0.,u),env=.1+up*up*1.05,a=uWave.x-u*3.1;
   float z=uWave.y*sin(a)*env,sl=uWave.y*(3.1*cos(a)*env-sin(a)*2.1*up);

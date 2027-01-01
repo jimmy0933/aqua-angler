@@ -196,7 +196,7 @@ class Renderer(private val assets: AssetManager, private val cat: Catalog, priva
 
     private fun sampleFor(src: Float, need: Float): Int { var s = 1; while (src / (s * 2) >= need) s *= 2; return s }
     private fun fish(i: Int, L: Light) {
-        val d = fr.fish.d; val q = i * 13; val sp = cat.all[d[q + 12].toInt()]; val px = sp.adult * fr.scale * 1.1f * density; val src = if (sp.turtle) 869f else 700f
+        val d = fr.fish.d; val q = i * Frame.STRIDE; val sp = cat.all[d[q + 12].toInt()]; val px = sp.adult * fr.scale * 1.1f * density; val src = if (sp.turtle) 869f else 700f
         val a = get("fish/${sp.id}.webp", sampleFor(src, px)); val b = get("fish/${sp.id}_n.webp", sampleFor(src * .6f, px * .6f)); val ms = mesh(sp); if (a.id == 0 || b.id == 0) return
         val m = sp.sprite; val p = pFish.use(); bind(0, a.id); bind(1, b.id); glEnable(GL_DEPTH_TEST)
         p.v3("uSun", L.sun); p.v3("uAmbT", L.ambT); p.v3("uAmbB", L.ambB); p.f("uScl", fr.scale); p.f("uOpt", d[q + 10] * L.ca, d[q + 11], 1f, d[q + 9]); p.f("uPos", d[q], d[q + 1], d[q + 2], d[q + 4]); p.f("uYaw", d[q + 3])
@@ -204,9 +204,12 @@ class Renderer(private val assets: AssetManager, private val cat: Catalog, priva
         val n = fr.fish.n + 1; val slot = if (i == fr.hooked) n - 1 else i; p.f("uD", 1f - (2 * slot + 1f) / n, .7f / n)
         val ph = d[q + 5]; val sw = d[q + 6]; val fog = d[q + 8]; val nr = if (cos(d[q + 3]) < 0) -1f else 1f // 哪一側朝向鏡頭
         p.f("uWave", ph, if (m.turtle) 0f else .13f * sw * m.amp, if (m.turtle) 0f else .55f + sw * .5f, d[q + 7])
-        fun part(name: String, r: Float, sy: Float = 1f, side: Float = 0f, splay: Float = 0f, dark: Float = 0f) {
+        p.f("uFace", d[q + 13], d[q + 14], d[q + 15], d[q + 16]); p.f("uFace2", d[q + 17], d[q + 18], d[q + 19]); val pec = d[q + 20]; val hover = d[q + 21]; val duck = d[q + 22]
+        fun part(name: String, r: Float, sy: Float = 1f, side: Float = 0f, splay: Float = 0f, dark: Float = 0f, dx: Float = 0f) {
             val k = m.parts.indexOfFirst { it.name == name }; if (k < 0) return; val t = m.parts[k]; val g = ms[k]
-            val c = cos(r); val s = sin(r); p.v4("uRect", t.rect); p.v4("uUV", t.uv); p.f("uM", c, s, -s * sy, c * sy); p.f("uO", t.ox, t.oy)
+            val c = cos(r); val s = sin(r); p.v4("uRect", t.rect); p.v4("uUV", t.uv); p.f("uM", c, s, -s * sy, c * sy); p.f("uO", t.ox + dx, t.oy)
+            val e0 = t.eyes.getOrNull(0); val e1 = t.eyes.getOrNull(1); if (e0 != null) p.v3("uEyeA", e0) else p.f("uEyeA", 0f, 0f, 0f); if (e1 != null) p.v3("uEyeB", e1) else p.f("uEyeB", 0f, 0f, 0f)
+            if (t.mouth != null) p.v4("uMouth", t.mouth) else p.f("uMouth", 0f, 0f, 0f, 0f)
             if (dark > 0) p.f("uFog", L.fog[0] * .25f, L.fog[1] * .25f, L.fog[2] * .3f, dark) else p.f("uFog", L.fog[0], L.fog[1], L.fog[2], fog)
             glBindBuffer(GL_ARRAY_BUFFER, g.vbo); glEnableVertexAttribArray(0); glDisableVertexAttribArray(1); glDisableVertexAttribArray(2); glVertexAttribPointer(0, 3, GL_FLOAT, false, 0, 0)
             if (g.nFar > 0) { p.f("uFar", 1f); p.f("uZ", side * t.oz, side * splay, -nr); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g.far); glDrawElements(GL_TRIANGLES, g.nFar, GL_UNSIGNED_SHORT, 0) }
@@ -217,11 +220,12 @@ class Renderer(private val assets: AssetManager, private val cat: Catalog, priva
             val t = ph; val f = sin(t * 2); val f2 = sin(t * 2 + 1.7f); val g = if (m.sea) f else sin(t * 2 + .5f); val g2 = if (m.sea) f2 else sin(t * 2 + 2.4f); val fa = if (m.sea) 1.9f else 1.75f; val fb = if (m.sea) .42f else .36f
             val sf = m.part("front")?.splay ?: 0f; val sr = m.part("rear")?.splay ?: 0f
             part("front", -(fa + g * fb), side = -nr, splay = sf + g * .1f, dark = .25f); part("rear", -(2.45f + g2 * .28f), side = -nr, splay = sr + g2 * .06f, dark = .25f)
-            part("tail", f * .05f); part("head", .08f - sin(t * 1.1f) * .05f); part("shell", 0f)
+            part("tail", f * .05f); part("head", .08f - sin(t * 1.1f) * .05f + d[q + 16] * .2f * (1 - duck), dx = -.17f * duck); part("shell", 0f)
             part("front", -(fa + f * fb), side = nr, splay = sf + f * .1f); part("rear", -(2.45f + f2 * .28f), side = nr, splay = sr + f2 * .06f)
         } else {
-            val f = sin(ph * .8f); part("pec", .42f - f * .25f, side = -nr, splay = .5f + f * .3f, dark = .2f)
-            part("body", 0f, if (m.flap) .84f + .16f * sin(ph * .6f) else 1f); part("pec", .42f - f * .25f, side = nr, splay = .5f + f * .3f)
+            val f = sin(pec); val pr = .42f - f * (.1f + .22f * hover); val ps = .28f + .25f * hover + f * (.08f + .3f * hover) // 游快時胸鰭貼著身體，停著時張開撥水
+            part("pec", pr, side = -nr, splay = ps, dark = .2f)
+            part("body", 0f, if (m.flap) .84f + .16f * sin(ph * .6f) else 1f); part("pec", pr, side = nr, splay = ps)
         }
         glDisable(GL_DEPTH_TEST); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0)
     }

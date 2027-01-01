@@ -7,7 +7,9 @@ val RANK = arrayOf("普通", "少見", "稀有", "史詩", "傳說")
 val VALUE = intArrayOf(5, 15, 40, 100, 300)
 
 /** 貼圖裡的一個部位：rect 是以體長為 1 的局部座標，uv 是貼圖範圍，ox/oy 是接在身體上的位置，oz 是離身體中線多遠，splay 是往外張開多少 */
-class Part(val name: String, val rect: FloatArray, val uv: FloatArray, val ox: Float, val oy: Float, val oz: Float = 0f, val splay: Float = 0f) {
+class Part(val name: String, val rect: FloatArray, val uv: FloatArray, val ox: Float, val oy: Float, val oz: Float = 0f, val splay: Float = 0f,
+           /** 眼睛 x,y,半徑（一到兩隻）；嘴尖 x,y、長度、下彎 */
+           val eyes: List<FloatArray> = emptyList(), val mouth: FloatArray? = null) {
     /** 立體網格的格數，與 art/bake.js 的 GS 相同 */
     val nx get() = if (name == "body" || name == "shell") 56 else 28
     val ny get() = nx * 4 / 7
@@ -51,7 +53,8 @@ class Catalog(speciesJson: String, spriteJson: String) {
         return Sprite(o.optInt("t") == 1, o.optInt("sea") == 1, o.optDouble("amp", 1.0).toFloat(), o.optInt("flap") == 1, List(p.length()) { i ->
             val q = p.getJSONObject(i)
             val at = floats(q.getJSONArray("o"))
-            Part(q.getString("n"), floats(q.getJSONArray("r")), floats(q.getJSONArray("uv")), at[0], at[1], q.optDouble("z", 0.0).toFloat(), q.optDouble("s", 0.0).toFloat())
+            Part(q.getString("n"), floats(q.getJSONArray("r")), floats(q.getJSONArray("uv")), at[0], at[1], q.optDouble("z", 0.0).toFloat(), q.optDouble("s", 0.0).toFloat(),
+                q.optJSONArray("e")?.let { l -> List(l.length()) { floats(l.getJSONArray(it)) } } ?: emptyList(), q.optJSONArray("m")?.let { floats(it) })
         })
     }
 }

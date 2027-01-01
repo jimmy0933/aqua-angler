@@ -1,4 +1,4 @@
-// node art/bake.mjs [fish|scene|turn] [id...]：用 Chromium 重新產生 app/src/main/assets 裡的圖
+// node art/bake.mjs [fish|scene|turn|face] [id...]：用 Chromium 重新產生 app/src/main/assets 裡的圖
 import http from 'http';import fs from 'fs';import path from 'path';import{createRequire}from'module';
 const require=createRequire(import.meta.url),{chromium}=require('playwright');
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'..'),A=root+'/app/src/main/assets';
@@ -14,5 +14,6 @@ if(what==='fish'){const p0=await open('bake.html'),all=await p0.evaluate(()=>SP.
   const q=[...list];await Promise.all([p0,await open('bake.html'),await open('bake.html'),await open('bake.html')].map(async p=>{let id;while(id=q.shift()){const r=await p.evaluate(i=>bakeAll(i),id);save(`${A}/fish/${id}.webp`,r.tex);save(`${A}/fish/${id}_n.webp`,r.nrm);save(`${A}/hero/${id}.webp`,r.hero);fs.writeFileSync(`${A}/fish/${id}.dim`,Buffer.from(r.dim));meta[id]=r.meta;if(ids.length)console.log(id,r.size)}}));
   fs.writeFileSync(mf,JSON.stringify(Object.fromEntries(all.filter(i=>meta[i]).map(i=>[i,meta[i]]))).replace(/\},"(\w+)":\{"(amp|t)"/g,'},\n"$1":{"$2"'))}
 else if(what==='turn'){const p=await open('bake.html');for(const id of ids){const d=await p.evaluate(i=>turn(i,[0,-.5,-1.1,-1.57,-2.1,-2.7]),id);fs.writeFileSync(`${process.env.OUT||'.'}/turn_${id}.png`,Buffer.from(d.split(',')[1],'base64'))}}
+else if(what==='face'){const ps=await Promise.all([0,1,2,3].map(()=>open('bake.html'))),L=JSON.parse(process.env.FACES),q=[...ids];await Promise.all(ps.map(async p=>{let id;while(id=q.shift()){const d=await p.evaluate(([i,l,z])=>faces(i,l,z),[id,L,+(process.env.ZOOM||1)]);fs.writeFileSync(`${process.env.OUT||'.'}/face_${id}.png`,Buffer.from(d.split(',')[1],'base64'))}}))}
 else{const p=await open('scene.html');const o=await p.evaluate(()=>bakeScene());for(const[k,d]of Object.entries(o.img))save(`${A}/scene/${k}.webp`,d);fs.writeFileSync(A+'/scene.json',JSON.stringify(o.meta));console.log(Object.entries(o.img).map(([k,d])=>k+' '+(d.length*.75/1024|0)+'K').join(', '))}
 await b.close();srv.close();

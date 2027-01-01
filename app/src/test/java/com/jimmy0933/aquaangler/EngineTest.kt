@@ -47,6 +47,17 @@ class EngineTest {
     }
     private fun Engine.toBite() { down(220f, 300f); moveTo(220f, 460f); up(220f, 460f); assertEquals(Line.CAST, line); var n = 0; while (line != Line.BITE && n++ < 2000) step(1 / 60f, false); assertEquals(Line.BITE, line) }
     private fun Engine.swipeUp() { down(200f, 500f); moveTo(200f, 430f); up(200f, 430f) }
+    private fun tankOf(vararg id: String) = Save.fresh().also { s -> s.fishes.clear(); id.forEach { s.fishes.add(Fish(it, 1f)) } }
+    @Test fun everySpeciesHasEyes() { for (sp in cat.all) assertTrue(sp.id, sp.sprite.parts.sumOf { it.eyes.size } in 1..2) }
+    @Test fun fishActLively() {
+        val e = engine(tankOf("goldfish", "goldfish", "clown", "koi", "puffer", "t_green", "shark")); val acts = HashSet<Act>(); var lo = 9f; var hi = 0f; var blinks = 0; val fr = Frame(); val x0 = e.ents.associateWith { it.x }; val far = HashMap<Ent, Float>()
+        e.run(120f) { for (q in e.ents) { acts.add(q.act); lo = min(lo, q.sw); hi = maxOf(hi, q.sw); if (q.face.lid > .8f) blinks++; far[q] = maxOf(far[q] ?: 0f, abs(q.x - x0[q]!!)); val f = q.face; for (v in listOf(f.lid, f.smile, f.mouth)) assertTrue("$v", v in -.05f..1.1f); for (v in listOf(f.gx, f.gy)) assertTrue("$v", abs(v) <= 1.01f) }; fr.fill(e); assertEquals(e.ents.size, fr.fish.n); for (i in 0 until fr.fish.n * Frame.STRIDE) assertFalse(fr.fish.d[i].isNaN()) }
+        assertEquals(Act.entries.toSet(), acts); assertTrue("$lo $hi", lo < .2f && hi > .8f); assertTrue(blinks > 50); for ((q, d) in far) assertTrue("${q.sp.id} $d", d > 60)
+    }
+    @Test fun pokedFishSmileAndTurtlesHide() {
+        val e = engine(tankOf("goldfish")); val q = e.ents[0]; e.run(1f); e.down(q.x, q.y); e.run(1f); assertTrue(q.face.smile > .8f); assertTrue(q.cam > .5f); assertTrue(log.said.last().startsWith("我是")); e.run(6f); assertTrue(q.face.smile < .9f || q.face.mood == Mood.HAPPY)
+        val t = engine(tankOf("t_green")); val r = t.ents[0]; t.run(1f); t.down(r.x, r.y); t.run(.5f); assertTrue(r.duck > .8f); t.run(3f); assertTrue(r.duck < .2f)
+    }
     @Test fun fishingCatch() {
         val e = engine(); e.goFishing(true); e.toBite(); var n = 0; while (abs(e.p - e.zc) > .02f && n++ < 900) e.step(1 / 120f, false); e.swipeUp()
         assertEquals(1, log.caught.size); assertEquals(2, e.s.fishes.size); assertEquals(1, e.s.luck); assertEquals(Line.IDLE, e.line); assertTrue(log.said.any { "你釣到" in it })

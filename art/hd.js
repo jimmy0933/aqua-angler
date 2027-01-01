@@ -56,8 +56,8 @@ function flatNormals(cv,g=.05){return genNormals(cv,{flat:1,g})}
 // 沒有輪廓函數的部位：用到邊緣的距離鼓出立體感，可另外刻上格紋
 function genNormals(cv,o={}){
   const W=cv.width,H=cv.height,c=cv.getContext('2d'),im=c.getImageData(0,0,W,H),D=im.data,hm=new Float32Array(W*H);
-  const cell=(o.cell||0)*HQ,ec=o.edge&&hexRGB(o.edge);
-  if(!o.flat){for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){const k=Y*W+X,q=k*4;if(D[q+3]<8)continue;const n1=fbm(X/HQ/13,Y/HQ/11),n2=vn(X/HQ*1.4,Y/HQ*1.4);let m=1+(n1-.5)*(o.mot||.2)+(n2-.5)*.08,h=(n2-.5)*.2;
+  const EY=cv.eyes||[],cell=(o.cell||0)*HQ,ec=o.edge&&hexRGB(o.edge);
+  if(!o.flat){for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){const k=Y*W+X,q=k*4;if(D[q+3]<8||EY.some(e=>Math.hypot(X/HQ-e[0],Y/HQ-e[1])<e[2]*1.2))continue;const n1=fbm(X/HQ/13,Y/HQ/11),n2=vn(X/HQ*1.4,Y/HQ*1.4);let m=1+(n1-.5)*(o.mot||.2)+(n2-.5)*.08,h=(n2-.5)*.2;
       if(cell){const a=fbm(X/cell/4,Y/cell/4)*1.2,[w1,w2,wi]=worley(X/cell+a,Y/cell+a),e=ss(0,.3,w2-w1);m*=1+((e-.75)*.42+(wi-.5)*.16)*(o.amt||1);h+=e*.9*(o.amt||1);if(ec){const k2=(1-ss(.1,.3,w2-w1))*.85;for(let z=0;z<3;z++)D[q+z]=lerp(D[q+z]*(z?.95:.9),ec[z],k2)}}
       D[q]*=m;D[q+1]*=m;D[q+2]*=m;hm[k]=h}
     c.save();c.setTransform(1,0,0,1,0,0);c.putImageData(im,0,0);c.restore()}
@@ -92,6 +92,8 @@ function finRays(c,b,e,col,fd){
 function finGrain(c,b,e,col){for(let i=0;i<b.length;i++){c.strokeStyle=rgba(i%2?'#ffffff':'#000000',.05);c.lineWidth=1.4;c.beginPath();c.moveTo(px(b[i][0]),py(b[i][1]));c.lineTo(px(e[i][0]),py(e[i][1]));c.stroke()}}
 
 function hdEye(c,x,y,r,ir){
+  // 記下眼睛的位置給表情用；後畫的蓋掉重疊的
+  {const m=c.getTransform(),q=[(m.a*x+m.c*y+m.e)/HQ,(m.b*x+m.d*y+m.f)/HQ,r*Math.hypot(m.a,m.b)/HQ],v=c.canvas;v.eyes=(v.eyes||[]).filter(e=>Math.hypot(e[0]-q[0],e[1]-q[1])>e[2]+q[2]);v.eyes.push(q)}
   let g=c.createRadialGradient(x,y,r*.9,x,y,r*1.42);g.addColorStop(0,'rgba(15,8,18,.55)');g.addColorStop(1,'rgba(15,8,18,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r*1.42,0,7);c.fill();
   g=c.createRadialGradient(x,y,r*.5,x,y,r);g.addColorStop(0,mix(ir,.35));g.addColorStop(.45,ir);g.addColorStop(.82,mix(ir,-.3));g.addColorStop(.93,mix(ir,-.75));g.addColorStop(1,mix(ir,-.5));c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();
   c.lineCap='butt';for(let i=0;i<72;i++){const a=i/72*6.2832,h=H2(i,r*10|0);c.strokeStyle=h<.5?`rgba(255,255,235,${.12+h*.4})`:`rgba(20,8,0,${h*.34})`;c.lineWidth=r*.035;c.beginPath();c.moveTo(x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6);c.lineTo(x+Math.cos(a+.04)*r*(.72+h*.2),y+Math.sin(a+.04)*r*(.72+h*.2));c.stroke()}

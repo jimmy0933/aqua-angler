@@ -193,14 +193,17 @@ function buildFish(sp){
   if(A.barb||T.barbels){c.strokeStyle=C[1];c.lineWidth=3;c.lineCap='round';for(const d of T.barbels?[.02,.0]:[.035]){c.beginPath();c.moveTo(px(d),py(T.barbels?.02:-.02));c.quadraticCurveTo(px(d-.06),py(T.barbels?.05:-.05),px(d-(T.barbels?.16:.02)),py(T.barbels?.1-d*3:-.075));c.stroke()}}
   if(T.lure){c.strokeStyle='#4a3d84';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(px(.2),py(.24));c.bezierCurveTo(px(.18),py(.5),px(-.02),py(.52),px(-.08),py(.34));c.stroke();const q=[px(-.08),py(.3)];g=c.createRadialGradient(q[0],q[1],2,q[0],q[1],46);g.addColorStop(0,'rgba(240,255,220,1)');g.addColorStop(.25,'rgba(140,250,255,.8)');g.addColorStop(1,'rgba(90,240,255,0)');c.fillStyle=g;c.beginPath();c.arc(q[0],q[1],46,0,7);c.fill()}
   c.save();c.globalCompositeOperation='destination-out';g=c.createLinearGradient(px(1.02),0,px(.9),0);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,px(.9),SH);c.restore();
-  finLayer.drawImage(bodyCv,0,0,SW,SH);c=finLayer;
+  finLayer.drawImage(bodyCv,0,0,SW,SH);finLayer.canvas.eyes=bodyCv.eyes;c=finLayer;
   if(T.extra)T.extra(c,A);
+  if(T.eyeTop)hdEye(c,ex,ey,er,ir); // 長嘴蓋住眼睛的魚，眼睛再畫一次
   // 胸鰭另存，才能單獨拍動
   let pec=null;
   if(T.pec){const l=T.pec[2]*BL,pc=artCv(l*1.4+8,l*1.4+8),pcx=pc.getContext('2d');pcx.translate(-NX+l*1.4,-CY+l*.7);const k=T.pec[2];paintFin(pcx,[[.0,.03*k/.15],[.0,-.03*k/.15]],spline([[k*.85,.3*k],[k*1.15,.08*k],[k*1.1,-.3*k],[k*.7,-.45*k]],8),f,{rays:9,alpha:A.solid?[1,1]:[.95,.5],solid:A.solid,edge,edgeW:7,...(A.solid?{scallop:0}:{})});pec={cv:pc,l}}
   if(T.spines){const l=.42;paintFin(c,[[.27,.02],[.31,-.08]],spline([[.6,.26],[.76,.1],[.78,-.12],[.66,-.32],[.46,-.38]],10),f,{rays:12,scallop:.09,alpha:[.92,.6],paint:lionPaint})}
   // 實際範圍，縮圖置中用
-  return{cv,pec,T,hf:bodyDepth(A,T,top,bot,u0),bbox:bboxOf(cv),nm:fishNormals(cv,bodyCv,skin,{top,bot,u0,T,A,eye:[ex,ey,er]}),pecNm:pec&&flatNormals(pec.cv,.0)};
+  // 嘴巴：[嘴尖 x, y, 長度, 下彎]，表情用
+  const mouth=T.beak?[px(-.01),py(.008),.06*BL,.004*BL]:T.jaw||T.nomouth?null:[px(u0-.005),py((top(u0+.02)+bot(u0+.02))/2-.004),.077*BL,.03*BL];
+  return{cv,pec,T,mouth,hf:bodyDepth(A,T,top,bot,u0),bbox:bboxOf(cv),nm:fishNormals(cv,bodyCv,skin,{top,bot,u0,T,A,eye:[ex,ey,er]}),pecNm:pec&&flatNormals(pec.cv,.0)};
 }
 function bboxOf(cv){const s=HQ*3,w=Math.floor(cv.width/s),h=Math.floor(cv.height/s),t=mkCanvas(w,h),x=t.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let a=1e9,b=0,c0=1e9,e=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>6){a=Math.min(a,i);b=Math.max(b,i);c0=Math.min(c0,j);e=Math.max(e,j)}const k=3;return[Math.max(0,a*k-3),Math.max(0,c0*k-3),Math.min(cv.uw||1e9,(b+1)*k+3),Math.min(cv.uh||1e9,(e+1)*k+3)]}
 function artOf(sp){return sp._a||(sp._a=sp.kind==='turtle'?buildTurtle(sp):buildFish(sp))}
@@ -271,5 +274,5 @@ function buildTurtle(sp){
   const front=A.sea?limb(172,54):limb(84,40,1),rear=A.sea?limb(82,38):limb(70,40,1);
   const tl=artCv(90,60),y=tl.getContext('2d');y.fillStyle=lin2(y,0,50,A.skin);y.beginPath();y.moveTo(76,8);y.quadraticCurveTo(42,18,A.beak||A.horn?8:36,34);y.quadraticCurveTo(48,36,80,30);y.fill();
   const leather=A.sea?{cell:12,amt:.5,dome:18,edge:A.mark}:{cell:5.5,amt:.7,dome:16};
-  return{shell:cv,head:hd,front,rear,tail:tl,rim,HT,A,w,h,nm:{shell:genNormals(cv,{dome:HT*.75,soft:5,mot:.28,cell:3.2,amt:.3,g:{giant:.34,razor:.36,redfoot:.44,candy:.34}[A.pat]||(A.pat==='soft'||A.pat==='ridge'?.5:.72)}),head:genNormals(hd,{...leather,g:.5}),front:genNormals(front.cv,{...leather,g:.45}),rear:genNormals(rear.cv,{...leather,g:.45}),tail:genNormals(tl,{...leather,g:.45})}};
+  return{shell:cv,mouth:[A.beak?121:115,42,A.beak?35:29,5],head:hd,front,rear,tail:tl,rim,HT,A,w,h,nm:{shell:genNormals(cv,{dome:HT*.75,soft:5,mot:.28,cell:3.2,amt:.3,g:{giant:.34,razor:.36,redfoot:.44,candy:.34}[A.pat]||(A.pat==='soft'||A.pat==='ridge'?.5:.72)}),head:genNormals(hd,{...leather,g:.5}),front:genNormals(front.cv,{...leather,g:.45}),rear:genNormals(rear.cv,{...leather,g:.45}),tail:genNormals(tl,{...leather,g:.45})}};
 }
