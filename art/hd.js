@@ -10,7 +10,7 @@ function worley(x,y){const i=Math.floor(x),j=Math.floor(y);let a=9,b=9,id=0;for(
 function hdSkin(cv,o){
   const{top,bot,A,T,u0}=o,W=cv.width,H=cv.height,x=cv.getContext('2d'),im=x.getImageData(0,0,W,H),D=im.data,S0=new Uint8ClampedArray(D);
   const hm=new Float32Array(W*H),gl=new Float32Array(W*H),seed=A.c[0].charCodeAt(2)*7+A.t.length*31;
-  const smooth=A.solid||['box','puffer','porcu','catfish','moray','loach','geel','mudskip','angler','crystal','flounder','axolotl','eel','glasscat','cloach','dunk'].includes(A.t);
+  const smooth=A.solid||['box','puffer','porcu','catfish','moray','loach','geel','mudskip','angler','crystal','flounder','axolotl','eel','glasscat','cloach','dunk','redtail','paddle','robot'].includes(A.t);
   const s0=(A.sc||.034)*BL*.86,str=smooth?0:A.sc?1:.42,RR=.62;
   let hx=0;for(let i=0;i<50;i++){const u=i/50;hx=Math.max(hx,(top(u)-bot(u))/2*BL)}
   const rows=2*hx/(s0*.5),cT=new Float32Array(W),cB=new Float32Array(W),rH=new Float32Array(W),ac=new Float32Array(W);let acc=0;

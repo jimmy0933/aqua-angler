@@ -10,7 +10,7 @@ class RulesTest {
     private val cat = Catalog(asset("species.json"), asset("fish.json"))
 
     @Test fun everySpeciesHasArt() {
-        assertEquals(100, cat.all.size); assertEquals(100, cat.byId.size)
+        assertEquals(120, cat.all.size); assertEquals(120, cat.byId.size)
         for (s in cat.all) for (f in listOf("fish/${s.id}.webp", "fish/${s.id}_n.webp", "hero/${s.id}.webp")) assertTrue(f, File("src/main/assets/$f").exists())
     }
     @Test fun saveRoundTrip() {
